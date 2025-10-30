@@ -1,0 +1,36 @@
+{
+  "name": "ai-chrome-extension",
+  "version": "1.0.0",
+  "description": "Chrome extension with AI capabilities using SPARC three-loop system",
+  "main": "src/background/service-worker.js",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint src/**/*.js",
+    "typecheck": "tsc --noEmit",
+    "sparc:modes": "npx claude-flow sparc modes",
+    "sparc:tdd": "npx claude-flow sparc tdd",
+    "sparc:pipeline": "npx claude-flow sparc pipeline",
+    "dev": "node scripts/watch.js",
+    "package": "node scripts/package.js"
+  },
+  "keywords": [
+    "chrome-extension",
+    "ai",
+    "sparc",
+    "three-loop-system"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/chrome": "^0.0.268",
+    "eslint": "^8.57.0",
+    "jest": "^29.7.0",
+    "typescript": "^5.4.5"
+  },
+  "dependencies": {
+    "claude-flow": "latest"
+  }
+}
