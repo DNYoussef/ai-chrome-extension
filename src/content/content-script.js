@@ -1,164 +1,303 @@
 /**
- * Content Script
- * Injected into web pages to enable AI processing on page content
+ * ReadFlow Content Script
+ * Injects AI reading assistance UI into web pages
  */
 
-console.log('AI Chrome Extension content script loaded');
+console.log('🎨 ReadFlow content script loaded');
 
-// Listen for messages from background script
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  console.log('Content script received message:', request);
+/**
+ * Listen for messages from service worker
+ */
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  switch (message.type) {
+    case 'SHOW_RESULT':
+      showResult(message.payload);
+      sendResponse({ success: true });
+      break;
 
-  switch (request.type) {
-    case 'PROCESS_PAGE':
-      processPageContent()
-        .then(sendResponse)
-        .catch(error => sendResponse({ error: error.message }));
-      return true;
-
-    case 'HIGHLIGHT_TEXT':
-      highlightText(request.data.text);
+    case 'SHOW_ERROR':
+      showError(message.payload.error);
       sendResponse({ success: true });
       break;
 
     default:
-      sendResponse({ error: 'Unknown message type' });
+      sendResponse({ success: false, error: 'Unknown message type' });
   }
 });
 
 /**
- * Process current page content
+ * Show AI result in modal overlay
  */
-async function processPageContent() {
-  try {
-    const pageData = {
-      url: window.location.href,
-      title: document.title,
-      text: extractMainContent(),
-      metadata: extractMetadata()
-    };
+function showResult(payload) {
+  const { title, original, result, metadata } = payload;
 
-    // Send to background for AI processing
-    const response = await chrome.runtime.sendMessage({
-      type: 'AI_PROCESS',
-      data: pageData
-    });
+  // Remove existing modal
+  removeModal();
 
-    return response;
-  } catch (error) {
-    console.error('Error processing page:', error);
-    throw error;
-  }
-}
+  // Create modal
+  const modal = createModal();
 
-/**
- * Extract main content from page
- */
-function extractMainContent() {
-  // Try to find main content area
-  const selectors = [
-    'main',
-    'article',
-    '[role="main"]',
-    '.content',
-    '#content',
-    'body'
-  ];
+  // Modal header
+  const header = document.createElement('div');
+  header.style.cssText = `
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e0e4e8;
+  `;
 
-  for (const selector of selectors) {
-    const element = document.querySelector(selector);
-    if (element) {
-      return element.innerText.trim().slice(0, 5000); // Limit to 5000 chars
-    }
-  }
+  const titleEl = document.createElement('h2');
+  titleEl.textContent = title;
+  titleEl.style.cssText = `
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #667eea;
+  `;
 
-  return document.body.innerText.trim().slice(0, 5000);
-}
+  const closeBtn = document.createElement('button');
+  closeBtn.textContent = '✕';
+  closeBtn.style.cssText = `
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #999;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  `;
+  closeBtn.addEventListener('click', removeModal);
 
-/**
- * Extract page metadata
- */
-function extractMetadata() {
-  const metadata = {};
+  header.appendChild(titleEl);
+  header.appendChild(closeBtn);
 
-  // Meta tags
-  const metaTags = document.querySelectorAll('meta');
-  metaTags.forEach(tag => {
-    const name = tag.getAttribute('name') || tag.getAttribute('property');
-    const content = tag.getAttribute('content');
-    if (name && content) {
-      metadata[name] = content;
-    }
-  });
+  // Result content
+  const content = document.createElement('div');
+  content.style.cssText = `
+    max-height: 400px;
+    overflow-y: auto;
+  `;
 
-  // Open Graph tags
-  const ogTags = document.querySelectorAll('meta[property^="og:"]');
-  ogTags.forEach(tag => {
-    const property = tag.getAttribute('property');
-    const content = tag.getAttribute('content');
-    if (property && content) {
-      metadata[property] = content;
-    }
-  });
+  // Original text section
+  const originalSection = document.createElement('div');
+  originalSection.style.cssText = `
+    margin-bottom: 20px;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 6px;
+  `;
 
-  return metadata;
-}
+  const originalLabel = document.createElement('div');
+  originalLabel.textContent = 'Original:';
+  originalLabel.style.cssText = `
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #999;
+    margin-bottom: 8px;
+  `;
 
-/**
- * Highlight text on page
- */
-function highlightText(searchText) {
-  if (!searchText) return;
+  const originalText = document.createElement('div');
+  originalText.textContent = original;
+  originalText.style.cssText = `
+    font-size: 14px;
+    line-height: 1.6;
+    color: #666;
+  `;
 
-  // Remove existing highlights
-  document.querySelectorAll('.ai-highlight').forEach(el => {
-    el.classList.remove('ai-highlight');
-  });
+  originalSection.appendChild(originalLabel);
+  originalSection.appendChild(originalText);
 
-  // Add CSS for highlighting if not exists
-  if (!document.getElementById('ai-highlight-style')) {
-    const style = document.createElement('style');
-    style.id = 'ai-highlight-style';
-    style.textContent = `
-      .ai-highlight {
-        background-color: yellow !important;
-        color: black !important;
-        padding: 2px 4px;
-        border-radius: 2px;
-      }
+  // Result section
+  const resultSection = document.createElement('div');
+  resultSection.style.cssText = `
+    padding: 16px;
+    background: linear-gradient(135deg, #667eea10 0%, #764ba210 100%);
+    border-left: 4px solid #667eea;
+    border-radius: 6px;
+  `;
+
+  const resultLabel = document.createElement('div');
+  resultLabel.textContent = 'Result:';
+  resultLabel.style.cssText = `
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #667eea;
+    margin-bottom: 8px;
+  `;
+
+  const resultText = document.createElement('div');
+  resultText.textContent = result;
+  resultText.style.cssText = `
+    font-size: 16px;
+    line-height: 1.8;
+    color: #333;
+    font-weight: 500;
+  `;
+
+  resultSection.appendChild(resultLabel);
+  resultSection.appendChild(resultText);
+
+  content.appendChild(originalSection);
+  content.appendChild(resultSection);
+
+  // Metadata
+  if (metadata) {
+    const metadataEl = document.createElement('div');
+    metadataEl.style.cssText = `
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e0e4e8;
+      font-size: 12px;
+      color: #999;
+      display: flex;
+      gap: 16px;
     `;
-    document.head.appendChild(style);
-  }
 
-  // Find and highlight text
-  const walker = document.createTreeWalker(
-    document.body,
-    NodeFilter.SHOW_TEXT,
-    null,
-    false
-  );
-
-  const nodes = [];
-  let node;
-  while (node = walker.nextNode()) {
-    if (node.textContent.includes(searchText)) {
-      nodes.push(node);
+    for (const [key, value] of Object.entries(metadata)) {
+      const item = document.createElement('span');
+      item.textContent = `${key}: ${value}`;
+      metadataEl.appendChild(item);
     }
+
+    content.appendChild(metadataEl);
   }
 
-  nodes.forEach(textNode => {
-    const span = document.createElement('span');
-    span.className = 'ai-highlight';
-    span.textContent = textNode.textContent;
-    textNode.parentNode.replaceChild(span, textNode);
+  // Copy button
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = '📋 Copy Result';
+  copyBtn.style.cssText = `
+    margin-top: 16px;
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+  `;
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(result);
+    copyBtn.textContent = '✅ Copied!';
+    setTimeout(() => {
+      copyBtn.textContent = '📋 Copy Result';
+    }, 2000);
   });
+
+  modal.appendChild(header);
+  modal.appendChild(content);
+  modal.appendChild(copyBtn);
+
+  // Add to page
+  const overlay = createOverlay();
+  document.body.appendChild(overlay);
+  overlay.appendChild(modal);
 }
 
-// Export for testing
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    extractMainContent,
-    extractMetadata,
-    highlightText
-  };
+/**
+ * Show error message
+ */
+function showError(message) {
+  // Remove existing modal
+  removeModal();
+
+  const modal = createModal();
+
+  modal.innerHTML = `
+    <div style="text-align: center; padding: 20px;">
+      <div style="font-size: 48px; margin-bottom: 16px;">❌</div>
+      <h2 style="color: #f44336; margin: 0 0 12px 0;">Error</h2>
+      <p style="color: #666; font-size: 14px;">${message}</p>
+      <button id="error-close-btn" style="
+        margin-top: 20px;
+        padding: 10px 24px;
+        background: #f44336;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      ">Close</button>
+    </div>
+  `;
+
+  const overlay = createOverlay();
+  document.body.appendChild(overlay);
+  overlay.appendChild(modal);
+
+  document.getElementById('error-close-btn').addEventListener('click', removeModal);
 }
+
+/**
+ * Create modal element
+ */
+function createModal() {
+  const modal = document.createElement('div');
+  modal.id = 'readflow-modal';
+  modal.style.cssText = `
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 24px;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    z-index: 10001;
+    max-width: 600px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  `;
+
+  return modal;
+}
+
+/**
+ * Create overlay element
+ */
+function createOverlay() {
+  const overlay = document.createElement('div');
+  overlay.id = 'readflow-overlay';
+  overlay.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 10000;
+    backdrop-filter: blur(4px);
+  `;
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) {
+      removeModal();
+    }
+  });
+
+  return overlay;
+}
+
+/**
+ * Remove modal and overlay
+ */
+function removeModal() {
+  const overlay = document.getElementById('readflow-overlay');
+  if (overlay) {
+    overlay.remove();
+  }
+}
+
+console.log('✅ ReadFlow content script ready');

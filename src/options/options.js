@@ -1,117 +1,222 @@
 /**
- * Options Page Logic
- * Handles settings configuration
+ * Options Page Script
+ * Handles settings management and user preferences
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  loadSettings();
+// DOM elements
+let providerSelect, fallbackEnabled;
+let openaiKey, anthropicKey;
+let modelSelect, maxTokens, temperature, temperatureValue;
+let cacheEnabled, cacheTtl, cacheSize, clearCacheBtn;
+let statRequests, statCacheRate, statCacheSize;
+let saveBtn, resetBtn, statusMessage;
 
-  document.getElementById('save-btn').addEventListener('click', saveSettings);
-  document.getElementById('reset-btn').addEventListener('click', resetSettings);
+// Initialize options page
+document.addEventListener('DOMContentLoaded', async () => {
+  // Get DOM elements
+  providerSelect = document.getElementById('provider-select');
+  fallbackEnabled = document.getElementById('fallback-enabled');
+  openaiKey = document.getElementById('openai-key');
+  anthropicKey = document.getElementById('anthropic-key');
+  modelSelect = document.getElementById('model-select');
+  maxTokens = document.getElementById('max-tokens');
+  temperature = document.getElementById('temperature');
+  temperatureValue = document.getElementById('temperature-value');
+  cacheEnabled = document.getElementById('cache-enabled');
+  cacheTtl = document.getElementById('cache-ttl');
+  cacheSize = document.getElementById('cache-size');
+  clearCacheBtn = document.getElementById('clear-cache-btn');
+  statRequests = document.getElementById('stat-requests');
+  statCacheRate = document.getElementById('stat-cache-rate');
+  statCacheSize = document.getElementById('stat-cache-size');
+  saveBtn = document.getElementById('save-btn');
+  resetBtn = document.getElementById('reset-btn');
+  statusMessage = document.getElementById('status-message');
+
+  // Set up event listeners
+  temperature.addEventListener('input', () => {
+    temperatureValue.textContent = temperature.value;
+  });
+
+  saveBtn.addEventListener('click', saveSettings);
+  resetBtn.addEventListener('click', resetSettings);
+  clearCacheBtn.addEventListener('click', clearCache);
+
+  // Load current settings
+  await loadSettings();
+  await loadStats();
 });
 
 /**
- * Load settings from storage
+ * Load current settings from storage
  */
-function loadSettings() {
-  chrome.storage.sync.get(['apiKey', 'settings'], (data) => {
-    if (data.apiKey) {
-      document.getElementById('api-key').value = data.apiKey;
-    }
+async function loadSettings() {
+  try {
+    const settings = await chrome.storage.sync.get({
+      provider: 'chrome',
+      fallbackEnabled: true,
+      apiKeys: {},
+      settings: {
+        model: 'gpt-3.5-turbo',
+        maxTokens: 500,
+        temperature: 0.7
+      },
+      cacheEnabled: true,
+      cacheTtl: 3600000,
+      cacheSize: 100
+    });
 
-    if (data.settings) {
-      const settings = data.settings;
+    // Set form values
+    providerSelect.value = settings.provider;
+    fallbackEnabled.checked = settings.fallbackEnabled;
+    openaiKey.value = settings.apiKeys.openai || '';
+    anthropicKey.value = settings.apiKeys.anthropic || '';
+    modelSelect.value = settings.settings.model;
+    maxTokens.value = settings.settings.maxTokens;
+    temperature.value = settings.settings.temperature;
+    temperatureValue.textContent = settings.settings.temperature;
+    cacheEnabled.checked = settings.cacheEnabled;
+    cacheTtl.value = settings.cacheTtl / 3600000; // Convert ms to hours
+    cacheSize.value = settings.cacheSize;
 
-      if (settings.apiProvider) {
-        document.getElementById('api-provider').value = settings.apiProvider;
-      }
-
-      if (settings.maxTokens) {
-        document.getElementById('max-tokens').value = settings.maxTokens;
-      }
-
-      document.getElementById('auto-process').checked = settings.autoProcess || false;
-      document.getElementById('show-notifications').checked = settings.showNotifications || false;
-      document.getElementById('enable-hooks').checked = settings.enableHooks || false;
-    }
-  });
+  } catch (error) {
+    showStatus('Failed to load settings', 'error');
+    console.error('Load settings error:', error);
+  }
 }
 
 /**
  * Save settings to storage
  */
-function saveSettings() {
-  const apiKey = document.getElementById('api-key').value.trim();
-  const apiProvider = document.getElementById('api-provider').value;
-  const maxTokens = parseInt(document.getElementById('max-tokens').value);
-  const autoProcess = document.getElementById('auto-process').checked;
-  const showNotifications = document.getElementById('show-notifications').checked;
-  const enableHooks = document.getElementById('enable-hooks').checked;
+async function saveSettings() {
+  try {
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
 
-  // Validate
-  if (!apiKey) {
-    showStatus('Please enter an API key', 'error');
-    return;
-  }
+    const settings = {
+      provider: providerSelect.value,
+      fallbackEnabled: fallbackEnabled.checked,
+      apiKeys: {
+        openai: openaiKey.value.trim(),
+        anthropic: anthropicKey.value.trim()
+      },
+      settings: {
+        model: modelSelect.value,
+        maxTokens: parseInt(maxTokens.value),
+        temperature: parseFloat(temperature.value)
+      },
+      cacheEnabled: cacheEnabled.checked,
+      cacheTtl: parseFloat(cacheTtl.value) * 3600000, // Convert hours to ms
+      cacheSize: parseInt(cacheSize.value)
+    };
 
-  if (maxTokens < 100 || maxTokens > 4000) {
-    showStatus('Max tokens must be between 100 and 4000', 'error');
-    return;
-  }
+    await chrome.storage.sync.set(settings);
 
-  // Save to storage
-  chrome.storage.sync.set({
-    apiKey,
-    settings: {
-      apiProvider,
-      maxTokens,
-      autoProcess,
-      showNotifications,
-      enableHooks
-    }
-  }, () => {
     showStatus('Settings saved successfully!', 'success');
 
-    // Notify background script
-    chrome.runtime.sendMessage({
-      type: 'SETTINGS_UPDATED'
-    });
-  });
+  } catch (error) {
+    showStatus('Failed to save settings', 'error');
+    console.error('Save settings error:', error);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Save Settings';
+  }
 }
 
 /**
- * Reset to default settings
+ * Reset settings to defaults
  */
-function resetSettings() {
+async function resetSettings() {
   if (!confirm('Are you sure you want to reset all settings to defaults?')) {
     return;
   }
 
-  chrome.storage.sync.set({
-    apiKey: '',
-    settings: {
-      apiProvider: 'openai',
-      maxTokens: 1000,
-      autoProcess: false,
-      showNotifications: false,
-      enableHooks: false
-    }
-  }, () => {
-    loadSettings();
+  try {
+    const defaults = {
+      provider: 'chrome',
+      fallbackEnabled: true,
+      apiKeys: {},
+      settings: {
+        model: 'gpt-3.5-turbo',
+        maxTokens: 500,
+        temperature: 0.7
+      },
+      cacheEnabled: true,
+      cacheTtl: 3600000,
+      cacheSize: 100
+    };
+
+    await chrome.storage.sync.set(defaults);
+    await loadSettings();
+
     showStatus('Settings reset to defaults', 'success');
-  });
+
+  } catch (error) {
+    showStatus('Failed to reset settings', 'error');
+    console.error('Reset settings error:', error);
+  }
+}
+
+/**
+ * Clear cache
+ */
+async function clearCache() {
+  if (!confirm('Are you sure you want to clear the cache?')) {
+    return;
+  }
+
+  try {
+    clearCacheBtn.disabled = true;
+    clearCacheBtn.textContent = 'Clearing...';
+
+    // Send message to background script to clear cache
+    await chrome.runtime.sendMessage({ type: 'CLEAR_CACHE' });
+
+    await loadStats();
+    showStatus('Cache cleared successfully', 'success');
+
+  } catch (error) {
+    showStatus('Failed to clear cache', 'error');
+    console.error('Clear cache error:', error);
+  } finally {
+    clearCacheBtn.disabled = false;
+    clearCacheBtn.textContent = 'Clear Cache';
+  }
+}
+
+/**
+ * Load statistics
+ */
+async function loadStats() {
+  try {
+    const { activity = [] } = await chrome.storage.local.get('activity');
+    const cacheStats = await chrome.storage.local.get('cache-stats');
+    const stats = cacheStats['cache-stats'] || { hits: 0, misses: 0 };
+    const cacheSizeData = await chrome.storage.local.get('ai-cache-size');
+    const size = cacheSizeData['ai-cache-size'] || { current: 0, max: 100 };
+
+    // Update statistics
+    statRequests.textContent = activity.length;
+
+    const total = stats.hits + stats.misses;
+    const hitRate = total > 0 ? ((stats.hits / total) * 100).toFixed(1) : 0;
+    statCacheRate.textContent = `${hitRate}%`;
+
+    statCacheSize.textContent = `${size.current}/${size.max}`;
+
+  } catch (error) {
+    console.error('Load stats error:', error);
+  }
 }
 
 /**
  * Show status message
  */
-function showStatus(message, type) {
-  const statusDiv = document.getElementById('status-message');
-  statusDiv.textContent = message;
-  statusDiv.className = `status-message ${type}`;
-  statusDiv.style.display = 'block';
+function showStatus(message, type = 'success') {
+  statusMessage.textContent = message;
+  statusMessage.className = `status-message ${type}`;
 
   setTimeout(() => {
-    statusDiv.style.display = 'none';
+    statusMessage.className = 'status-message';
   }, 3000);
 }

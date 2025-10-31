@@ -1,29 +1,26 @@
 {
   "manifest_version": 3,
-  "name": "AI Chrome Extension",
+  "name": "ReadFlow - AI Reading Assistant",
   "version": "1.0.0",
-  "description": "Chrome extension powered by AI using SPARC three-loop system",
+  "description": "AI-powered reading assistant that simplifies, summarizes, and translates web content for neurodivergent users and learners",
   "permissions": [
-    "activeTab",
     "storage",
-    "tabs",
-    "contextMenus"
+    "activeTab",
+    "contextMenus",
+    "scripting"
   ],
   "host_permissions": [
-    "http://*/*",
-    "https://*/*"
+    "<all_urls>"
   ],
   "background": {
     "service_worker": "src/background/service-worker.js",
     "type": "module"
   },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["src/content/content-script.js"],
-      "run_at": "document_idle"
-    }
-  ],
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["src/content/content-script.js"],
+    "run_at": "document_idle"
+  }],
   "action": {
     "default_popup": "src/popup/popup.html",
     "default_icon": {
@@ -37,11 +34,5 @@
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
-  },
-  "web_accessible_resources": [
-    {
-      "resources": ["src/lib/*"],
-      "matches": ["<all_urls>"]
-    }
-  ]
+  }
 }

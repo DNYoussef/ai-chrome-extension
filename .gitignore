@@ -51,6 +51,9 @@ credentials.json
 *.crx
 *.pem
 
+# Claude Code configuration
+CLAUDE.md
+
 # Claude Flow generated files
 .claude/settings.local.json
 .mcp.json
@@ -101,3 +104,4 @@ scripts/ingest-sparc-docs.py
 .claude/docs/PHASE-*.md
 .claude/docs/MEMORY-MIGRATION-*.md
 .claude/docs/README.md
+CLAUDE.md

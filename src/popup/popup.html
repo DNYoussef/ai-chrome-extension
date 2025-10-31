@@ -3,161 +3,73 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Chrome Extension</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      width: 400px;
-      min-height: 300px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      padding: 20px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: #fff;
-    }
-
-    .header {
-      margin-bottom: 20px;
-    }
-
-    h1 {
-      font-size: 24px;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-
-    .subtitle {
-      font-size: 14px;
-      opacity: 0.9;
-    }
-
-    .card {
-      background: rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(10px);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-
-    .input-group {
-      margin-bottom: 16px;
-    }
-
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 500;
-      margin-bottom: 6px;
-      opacity: 0.9;
-    }
-
-    textarea {
-      width: 100%;
-      padding: 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      background: rgba(255, 255, 255, 0.9);
-      color: #333;
-      font-family: inherit;
-      font-size: 14px;
-      resize: vertical;
-      min-height: 80px;
-    }
-
-    textarea:focus {
-      outline: none;
-      border-color: #fff;
-      background: #fff;
-    }
-
-    button {
-      width: 100%;
-      padding: 12px;
-      border-radius: 8px;
-      border: none;
-      background: rgba(255, 255, 255, 0.9);
-      color: #667eea;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    button:hover {
-      background: #fff;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    }
-
-    button:active {
-      transform: translateY(0);
-    }
-
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .result {
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 8px;
-      padding: 12px;
-      font-size: 13px;
-      line-height: 1.6;
-      max-height: 200px;
-      overflow-y: auto;
-    }
-
-    .status {
-      font-size: 12px;
-      margin-top: 8px;
-      opacity: 0.8;
-    }
-
-    .settings-link {
-      display: block;
-      text-align: center;
-      margin-top: 12px;
-      color: rgba(255, 255, 255, 0.9);
-      text-decoration: none;
-      font-size: 12px;
-    }
-
-    .settings-link:hover {
-      text-decoration: underline;
-    }
-  </style>
+  <title>ReadFlow</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="header">
-    <h1>AI Assistant</h1>
-    <p class="subtitle">Powered by SPARC Three-Loop System</p>
+  <div class="container">
+    <header>
+      <h1>📖 ReadFlow</h1>
+      <p class="subtitle">AI Reading Assistant</p>
+    </header>
+
+    <section class="status-section">
+      <div id="api-status" class="status-card">
+        <div class="status-icon">⏳</div>
+        <div class="status-text">
+          <div class="status-title">Checking APIs...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="quick-actions">
+      <h2>Quick Actions</h2>
+      <p class="help-text">Select text on the page, then right-click to use ReadFlow</p>
+
+      <div class="action-grid">
+        <div class="action-card">
+          <div class="action-icon">📝</div>
+          <div class="action-title">Simplify</div>
+          <div class="action-description">Rewrite in simpler language</div>
+        </div>
+
+        <div class="action-card">
+          <div class="action-icon">📊</div>
+          <div class="action-title">Summarize</div>
+          <div class="action-description">Extract key points</div>
+        </div>
+
+        <div class="action-card">
+          <div class="action-icon">🌍</div>
+          <div class="action-title">Translate</div>
+          <div class="action-description">Multi-language support</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-section">
+      <div class="stat-card">
+        <div class="stat-label">Summarizer API</div>
+        <div id="stat-summarizer" class="stat-value">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rewriter API</div>
+        <div id="stat-rewriter" class="stat-value">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Translator API</div>
+        <div id="stat-translator" class="stat-value">—</div>
+      </div>
+    </section>
+
+    <footer>
+      <button id="open-options-btn" class="secondary-button">
+        ⚙️ Settings
+      </button>
+      <p class="footer-text">Built for Chrome AI Challenge 2025</p>
+    </footer>
   </div>
 
-  <div class="card">
-    <div class="input-group">
-      <label for="input-text">Enter text to process:</label>
-      <textarea id="input-text" placeholder="Type or paste text here..."></textarea>
-    </div>
-
-    <button id="process-btn">Process with AI</button>
-  </div>
-
-  <div id="result-container" style="display: none;">
-    <div class="card">
-      <label>Result:</label>
-      <div id="result" class="result"></div>
-      <div id="status" class="status"></div>
-    </div>
-  </div>
-
-  <a href="options.html" class="settings-link" target="_blank">Settings ⚙️</a>
-
-  <script src="popup.js"></script>
+  <script src="popup.js" type="module"></script>
 </body>
 </html>

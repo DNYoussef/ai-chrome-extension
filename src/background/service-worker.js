@@ -1,122 +1,231 @@
 /**
- * Background Service Worker for AI Chrome Extension
- * Handles background tasks, AI processing, and message routing
+ * ReadFlow Service Worker (Manifest V3)
+ * AI Reading Assistant for neurodivergent users
  */
 
-// Initialize extension
-chrome.runtime.onInstalled.addListener((details) => {
-  console.log('AI Chrome Extension installed:', details.reason);
+import { readFlowAPI } from './readflow-apis.js';
 
-  // Set up default storage
-  chrome.storage.sync.set({
-    aiEnabled: true,
-    apiKey: '',
-    settings: {
-      autoProcess: false,
-      maxTokens: 1000
-    }
+console.log('🚀 ReadFlow service worker starting...');
+
+// Initialize ReadFlow APIs
+readFlowAPI.initialize().then(status => {
+  console.log('✅ ReadFlow APIs initialized:', status);
+}).catch(error => {
+  console.error('❌ ReadFlow initialization failed:', error);
+});
+
+// Context menu for selected text
+chrome.runtime.onInstalled.addListener(() => {
+  // Simplify text
+  chrome.contextMenus.create({
+    id: 'simplify-text',
+    title: 'Simplify with ReadFlow',
+    contexts: ['selection']
   });
 
-  // Create context menu items
+  // Summarize text
   chrome.contextMenus.create({
-    id: 'ai-process',
-    title: 'Process with AI',
+    id: 'summarize-text',
+    title: 'Summarize with ReadFlow',
+    contexts: ['selection']
+  });
+
+  // Translate text
+  chrome.contextMenus.create({
+    id: 'translate-text',
+    title: 'Translate with ReadFlow',
     contexts: ['selection']
   });
 });
 
-// Handle messages from content scripts and popup
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  console.log('Received message:', request);
-
-  switch (request.type) {
-    case 'AI_PROCESS':
-      handleAIProcessing(request.data)
-        .then(sendResponse)
-        .catch(error => sendResponse({ error: error.message }));
-      return true; // Keep channel open for async response
-
-    case 'GET_SETTINGS':
-      chrome.storage.sync.get(['settings'], (result) => {
-        sendResponse(result.settings || {});
-      });
-      return true;
-
-    case 'UPDATE_SETTINGS':
-      chrome.storage.sync.set({ settings: request.data }, () => {
-        sendResponse({ success: true });
-      });
-      return true;
-
-    default:
-      sendResponse({ error: 'Unknown message type' });
-  }
-});
-
-// Handle context menu clicks
+// Context menu click handler
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === 'ai-process') {
-    const selectedText = info.selectionText;
-    handleAIProcessing({ text: selectedText, tabId: tab.id });
+  const selectedText = info.selectionText;
+
+  switch (info.menuItemId) {
+    case 'simplify-text':
+      handleSimplify(selectedText, tab.id);
+      break;
+
+    case 'summarize-text':
+      handleSummarize(selectedText, tab.id);
+      break;
+
+    case 'translate-text':
+      handleTranslate(selectedText, tab.id);
+      break;
   }
 });
 
 /**
- * Process data using AI
- * @param {Object} data - Data to process
- * @returns {Promise<Object>} Processed result
+ * Handle text simplification
  */
-async function handleAIProcessing(data) {
+async function handleSimplify(text, tabId) {
   try {
-    // Get API settings from storage
-    const settings = await chrome.storage.sync.get(['apiKey', 'settings']);
+    console.log('📝 Simplifying text...', text.substring(0, 50));
 
-    if (!settings.apiKey) {
-      throw new Error('API key not configured');
+    const result = await readFlowAPI.simplify(text);
+
+    if (result.success) {
+      // Send simplified text to content script
+      chrome.tabs.sendMessage(tabId, {
+        type: 'SHOW_RESULT',
+        payload: {
+          title: 'Simplified Text',
+          original: result.original,
+          result: result.simplified,
+          metadata: {
+            compressionRatio: ((result.simplifiedLength / result.originalLength) * 100).toFixed(1) + '%',
+            duration: result.duration + 'ms'
+          }
+        }
+      });
+    } else {
+      showError(tabId, 'Simplification failed: ' + result.error);
     }
 
-    // TODO: Implement actual AI API call
-    // This is a placeholder for AI integration
-    const result = await processWithAI(data, settings);
-
-    return {
-      success: true,
-      result: result
-    };
   } catch (error) {
-    console.error('AI processing error:', error);
-    return {
-      success: false,
-      error: error.message
-    };
+    console.error('Simplification error:', error);
+    showError(tabId, 'Simplification failed');
   }
 }
 
 /**
- * Call AI API
- * @param {Object} data - Input data
- * @param {Object} settings - API settings
- * @returns {Promise<Object>} AI response
+ * Handle text summarization
  */
-async function processWithAI(data, settings) {
-  // Placeholder for AI API integration
-  // Replace with actual AI service (OpenAI, Anthropic, etc.)
+async function handleSummarize(text, tabId) {
+  try {
+    console.log('📊 Summarizing text...', text.substring(0, 50));
 
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({
-        processed: true,
-        text: data.text,
-        timestamp: new Date().toISOString()
+    const result = await readFlowAPI.summarize(text);
+
+    if (result.success) {
+      chrome.tabs.sendMessage(tabId, {
+        type: 'SHOW_RESULT',
+        payload: {
+          title: 'Summary',
+          original: text,
+          result: result.summary,
+          metadata: {
+            compressionRatio: result.compressionRatio,
+            duration: result.duration + 'ms'
+          }
+        }
       });
-    }, 1000);
+    } else {
+      showError(tabId, 'Summarization failed: ' + result.error);
+    }
+
+  } catch (error) {
+    console.error('Summarization error:', error);
+    showError(tabId, 'Summarization failed');
+  }
+}
+
+/**
+ * Handle text translation
+ */
+async function handleTranslate(text, tabId) {
+  try {
+    console.log('🌍 Translating text...', text.substring(0, 50));
+
+    // Get target language from settings
+    const settings = await chrome.storage.local.get(['targetLanguage']);
+    const targetLanguage = settings.targetLanguage || 'es';
+
+    const result = await readFlowAPI.translate(text, targetLanguage);
+
+    if (result.success) {
+      chrome.tabs.sendMessage(tabId, {
+        type: 'SHOW_RESULT',
+        payload: {
+          title: `Translated (${result.sourceLanguage} → ${result.targetLanguage})`,
+          original: result.original,
+          result: result.translated,
+          metadata: {
+            duration: result.duration + 'ms'
+          }
+        }
+      });
+    } else {
+      showError(tabId, 'Translation failed: ' + result.error);
+    }
+
+  } catch (error) {
+    console.error('Translation error:', error);
+    showError(tabId, 'Translation failed');
+  }
+}
+
+/**
+ * Show error to user
+ */
+function showError(tabId, message) {
+  chrome.tabs.sendMessage(tabId, {
+    type: 'SHOW_ERROR',
+    payload: { error: message }
   });
 }
 
-// Export for testing
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    handleAIProcessing,
-    processWithAI
+/**
+ * Message handler for popup and content scripts
+ */
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  switch (message.type) {
+    case 'GET_STATUS':
+      sendResponse({ success: true, status: readFlowAPI.getStatus() });
+      break;
+
+    case 'PROCESS_TEXT':
+      handleProcessText(message.payload)
+        .then(sendResponse)
+        .catch(error => sendResponse({ success: false, error: error.message }));
+      return true; // Async response
+
+    case 'SIMPLIFY':
+      readFlowAPI.simplify(message.payload.text, message.payload.options)
+        .then(sendResponse)
+        .catch(error => sendResponse({ success: false, error: error.message }));
+      return true;
+
+    case 'SUMMARIZE':
+      readFlowAPI.summarize(message.payload.text, message.payload.options)
+        .then(sendResponse)
+        .catch(error => sendResponse({ success: false, error: error.message }));
+      return true;
+
+    case 'TRANSLATE':
+      readFlowAPI.translate(
+        message.payload.text,
+        message.payload.targetLanguage,
+        message.payload.options
+      )
+        .then(sendResponse)
+        .catch(error => sendResponse({ success: false, error: error.message }));
+      return true;
+
+    default:
+      sendResponse({ success: false, error: 'Unknown message type' });
+  }
+});
+
+/**
+ * Handle text processing with multiple features
+ */
+async function handleProcessText(payload) {
+  const { text, features } = payload;
+
+  const result = await readFlowAPI.processText(text, features);
+
+  return {
+    success: result.success,
+    ...result
   };
 }
+
+// Keep service worker alive
+chrome.runtime.onSuspend.addListener(() => {
+  console.log('ReadFlow service worker suspending...');
+});
+
+console.log('✅ ReadFlow service worker ready');
