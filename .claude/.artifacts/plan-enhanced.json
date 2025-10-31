@@ -1,0 +1,510 @@
+{
+  "metadata": {
+    "project_name": "AI Chrome Extension",
+    "version": "2.0",
+    "created": "2025-10-30",
+    "methodology": "SPARC Loop 1 (Research-Driven Planning)",
+    "complexity": "medium-high",
+    "estimated_duration": "40-60 hours",
+    "confidence_score": 85
+  },
+  "project_overview": {
+    "description": "Production-grade Chrome extension with AI capabilities using SPARC three-loop methodology",
+    "primary_goal": "Build maintainable, extensible AI Chrome extension demonstrating best practices",
+    "success_criteria": [
+      "≥90% test coverage",
+      "Zero critical security vulnerabilities",
+      "Functional AI integration with fallback",
+      "Clean architecture ready for future features",
+      "Portfolio-quality codebase"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "phase": "Phase 1: Foundation",
+      "category": "architecture",
+      "title": "Refactor service worker with event-driven patterns",
+      "description": "Update src/background/service-worker.js to follow Chrome best practices: top-level event listeners, stateless design, chrome.alarms for persistence",
+      "priority": "critical",
+      "estimated_hours": 4,
+      "dependencies": [],
+      "recommendedApproaches": [
+        {
+          "pattern": "Event-Driven Service Worker",
+          "confidence": 95,
+          "evidence": ["https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle"]
+        },
+        {
+          "pattern": "Structured Message Routing",
+          "confidence": 88,
+          "evidence": ["Existing codebase"]
+        }
+      ],
+      "knownRisks": [
+        {
+          "risk": "Async Event Listener Registration",
+          "severity": "high",
+          "mitigation": "Register all listeners at module top level"
+        },
+        {
+          "risk": "Service Worker Unexpected Termination",
+          "severity": "high",
+          "mitigation": "Design stateless, store critical state in chrome.storage"
+        }
+      ],
+      "evidenceSources": [
+        "https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle",
+        "https://developer.chrome.com/docs/extensions/develop/migrate/to-service-workers"
+      ],
+      "acceptance_criteria": [
+        "All event listeners registered at top level",
+        "No use of setTimeout/setInterval",
+        "Service worker restarts without data loss",
+        "Message routing handles all types correctly"
+      ]
+    },
+    {
+      "id": "T2",
+      "phase": "Phase 1: Foundation",
+      "category": "storage",
+      "title": "Implement storage manager abstraction",
+      "description": "Create src/background/storage-manager.js to abstract chrome.storage operations. Include caching logic, TTL management, and clear security boundaries.",
+      "priority": "high",
+      "estimated_hours": 3,
+      "dependencies": [],
+      "recommendedApproaches": [
+        {
+          "pattern": "Storage abstraction layer",
+          "confidence": 85,
+          "evidence": ["Common pattern in production extensions"]
+        }
+      ],
+      "knownRisks": [
+        {
+          "risk": "chrome.storage Not Encrypted",
+          "severity": "medium",
+          "mitigation": "Never store sensitive API keys, document limitations"
+        }
+      ],
+      "evidenceSources": ["https://developer.chrome.com/docs/extensions/reference/api/storage"],
+      "acceptance_criteria": [
+        "Cache operations with configurable TTL",
+        "Settings management (get/set/clear)",
+        "Clear separation: sync vs local storage",
+        "Security warnings documented"
+      ]
+    },
+    {
+      "id": "T3",
+      "phase": "Phase 1: Foundation",
+      "category": "error-handling",
+      "title": "Build centralized error handling system",
+      "description": "Create src/lib/utils/error-handler.js with error categorization, user-friendly messages, retry logic with exponential backoff, and comprehensive logging.",
+      "priority": "high",
+      "estimated_hours": 4,
+      "dependencies": [],
+      "recommendedApproaches": [
+        {
+          "pattern": "Error categorization (network, api, user, system)",
+          "confidence": 90,
+          "evidence": ["Industry best practice"]
+        }
+      ],
+      "knownRisks": [],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "Error categories defined and handled",
+        "Retry logic with exponential backoff",
+        "User-friendly error messages",
+        "Comprehensive logging (dev mode)"
+      ]
+    },
+    {
+      "id": "T4",
+      "phase": "Phase 1: Foundation",
+      "category": "testing",
+      "title": "Set up testing infrastructure",
+      "description": "Configure Jest with chrome-extension mocks. Create test utilities, fixtures, and base test cases for service worker, messaging, and storage.",
+      "priority": "high",
+      "estimated_hours": 5,
+      "dependencies": [],
+      "recommendedApproaches": [
+        {
+          "pattern": "Jest with chrome-extension mocks",
+          "confidence": 82,
+          "evidence": ["Existing package.json, common pattern"]
+        }
+      ],
+      "knownRisks": [
+        {
+          "risk": "Test Mocks vs Real Behavior Mismatch",
+          "severity": "medium",
+          "mitigation": "Use jest-chrome, add manual testing checklist"
+        }
+      ],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "Jest configured with chrome mocks",
+        "Test utilities for common scenarios",
+        "Sample tests for each component type",
+        "Coverage reporting enabled"
+      ]
+    },
+    {
+      "id": "T5",
+      "phase": "Phase 2: AI Integration",
+      "category": "ai-integration",
+      "title": "Implement AI provider abstraction layer",
+      "description": "Create src/lib/ai-providers/ directory with base provider interface and implementations for Chrome Prompt API, OpenAI, and Anthropic. Include feature detection and fallback logic.",
+      "priority": "critical",
+      "estimated_hours": 8,
+      "dependencies": ["T1", "T3"],
+      "recommendedApproaches": [
+        {
+          "pattern": "Multi-provider fallback architecture",
+          "confidence": 75,
+          "evidence": ["https://developer.chrome.com/docs/ai/prompt-api"]
+        },
+        {
+          "pattern": "Prompt API Feature Detection",
+          "confidence": 85,
+          "evidence": ["https://developer.chrome.com/docs/ai/get-started"]
+        }
+      ],
+      "knownRisks": [
+        {
+          "risk": "Prompt API Unavailability",
+          "severity": "medium",
+          "mitigation": "Feature detection, fallback chain"
+        }
+      ],
+      "evidenceSources": [
+        "https://developer.chrome.com/blog/ai-api-updates-io25",
+        "https://developer.chrome.com/docs/ai/prompt-api"
+      ],
+      "acceptance_criteria": [
+        "Base AIProvider interface defined",
+        "Chrome Prompt API integration with feature detection",
+        "External API providers (OpenAI, Anthropic)",
+        "Fallback chain: Prompt API → External → Local",
+        "Clear error messages for each failure mode"
+      ]
+    },
+    {
+      "id": "T6",
+      "phase": "Phase 2: AI Integration",
+      "category": "security",
+      "title": "Implement API key security strategy",
+      "description": "Design and implement security strategy for API keys. For user-provided keys: chrome.storage.sync with warnings. For production keys: backend proxy architecture (optional).",
+      "priority": "critical",
+      "estimated_hours": 6,
+      "dependencies": ["T2"],
+      "recommendedApproaches": [
+        {
+          "pattern": "Backend API Proxy",
+          "confidence": 90,
+          "evidence": ["https://stackoverflow.com/questions/8577110/securing-website-api-keys-in-chrome-extensions"]
+        }
+      ],
+      "knownRisks": [
+        {
+          "risk": "API Key Exposure",
+          "severity": "critical",
+          "mitigation": "Backend proxy for sensitive keys, clear user warnings"
+        }
+      ],
+      "evidenceSources": [
+        "https://stackoverflow.com/questions/8577110/securing-website-api-keys-in-chrome-extensions",
+        "https://rustyzone.substack.com/p/secure-api-keys-in-a-chrome-extension"
+      ],
+      "acceptance_criteria": [
+        "Security documentation for users",
+        "Settings UI with security warnings",
+        "chrome.storage.sync for user keys",
+        "Optional: Backend proxy for production use",
+        "Never hardcode keys in source"
+      ]
+    },
+    {
+      "id": "T7",
+      "phase": "Phase 2: AI Integration",
+      "category": "caching",
+      "title": "Implement AI response caching",
+      "description": "Build intelligent caching system for AI responses using chrome.storage.local. Include TTL, cache invalidation, and size limits.",
+      "priority": "medium",
+      "estimated_hours": 4,
+      "dependencies": ["T2", "T5"],
+      "recommendedApproaches": [
+        {
+          "pattern": "TTL-based cache with LRU eviction",
+          "confidence": 85,
+          "evidence": ["Common pattern"]
+        }
+      ],
+      "knownRisks": [],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "Cache hit rate >60% for repeated queries",
+        "Configurable TTL (default 24h)",
+        "Size limits prevent excessive storage use",
+        "Cache invalidation on settings change"
+      ]
+    },
+    {
+      "id": "T8",
+      "phase": "Phase 2: AI Integration",
+      "category": "ai-integration",
+      "title": "Build AI processing pipeline",
+      "description": "Create src/background/ai-processor.js orchestrating AI provider selection, request formatting, response parsing, error handling, and caching.",
+      "priority": "critical",
+      "estimated_hours": 6,
+      "dependencies": ["T5", "T7"],
+      "recommendedApproaches": [
+        {
+          "pattern": "Pipeline pattern with middleware",
+          "confidence": 88,
+          "evidence": ["Common architecture pattern"]
+        }
+      ],
+      "knownRisks": [],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "Provider selection logic functional",
+        "Request/response formatting standardized",
+        "Comprehensive error handling at each stage",
+        "Integration with caching layer",
+        "Performance <2s for 90th percentile"
+      ]
+    },
+    {
+      "id": "T9",
+      "phase": "Phase 3: Content Enhancement",
+      "category": "content-scripts",
+      "title": "Enhance content extraction logic",
+      "description": "Improve src/content/content-script.js with intelligent content extraction for various page types, metadata extraction, and structured data parsing.",
+      "priority": "medium",
+      "estimated_hours": 5,
+      "dependencies": [],
+      "recommendedApproaches": [
+        {
+          "pattern": "Selector hierarchy for main content",
+          "confidence": 85,
+          "evidence": ["Existing codebase"]
+        }
+      ],
+      "knownRisks": [
+        {
+          "risk": "Content Script Injection Conflicts",
+          "severity": "medium",
+          "mitigation": "Unique namespacing, test on major sites"
+        }
+      ],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "Accurate extraction on 90% of test sites",
+        "Metadata extraction (OpenGraph, meta tags)",
+        "Structured data parsing (JSON-LD)",
+        "Efficient (no page lag on injection)"
+      ]
+    },
+    {
+      "id": "T10",
+      "phase": "Phase 3: Content Enhancement",
+      "category": "ui",
+      "title": "Enhance popup and options UI",
+      "description": "Improve popup (src/popup/) and options (src/options/) with better UX, loading states, error feedback, and settings management.",
+      "priority": "medium",
+      "estimated_hours": 6,
+      "dependencies": ["T6"],
+      "recommendedApproaches": [],
+      "knownRisks": [],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "Clear loading states during processing",
+        "User-friendly error messages",
+        "Settings validation and feedback",
+        "Responsive design (popup constraints)",
+        "Accessibility basics (ARIA labels)"
+      ]
+    },
+    {
+      "id": "T11",
+      "phase": "Phase 3: Content Enhancement",
+      "category": "context-menu",
+      "title": "Context menu integration refinement",
+      "description": "Enhance context menu integration with better user feedback, processing states, and error handling.",
+      "priority": "low",
+      "estimated_hours": 3,
+      "dependencies": ["T8"],
+      "recommendedApproaches": [],
+      "knownRisks": [],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "Context menu shows processing state",
+        "Results displayed appropriately",
+        "Error handling with user notification",
+        "Integration with caching system"
+      ]
+    },
+    {
+      "id": "T12",
+      "phase": "Phase 4: Quality & Polish",
+      "category": "testing",
+      "title": "Comprehensive test suite",
+      "description": "Achieve ≥90% test coverage. Unit tests for all modules, integration tests for message flows, manual testing checklist for real Chrome environment.",
+      "priority": "critical",
+      "estimated_hours": 10,
+      "dependencies": ["T4", "T8", "T10"],
+      "recommendedApproaches": [
+        {
+          "pattern": "Jest unit tests + manual integration testing",
+          "confidence": 82,
+          "evidence": ["Testing strategy from research"]
+        }
+      ],
+      "knownRisks": [
+        {
+          "risk": "Test Mocks vs Real Behavior Mismatch",
+          "severity": "medium",
+          "mitigation": "Manual testing checklist, theater detection"
+        }
+      ],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "≥90% code coverage on core modules",
+        "Integration tests for all message types",
+        "Manual testing checklist completed",
+        "Theater detection confirms real functionality",
+        "Edge cases and error paths tested"
+      ]
+    },
+    {
+      "id": "T13",
+      "phase": "Phase 4: Quality & Polish",
+      "category": "security",
+      "title": "Security audit and CSP review",
+      "description": "Comprehensive security review: CSP configuration, XSS prevention, API key handling, dependency audit, Chrome Web Store compliance.",
+      "priority": "critical",
+      "estimated_hours": 4,
+      "dependencies": ["T6"],
+      "recommendedApproaches": [],
+      "knownRisks": [],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "CSP properly configured",
+        "No XSS vulnerabilities in content scripts",
+        "API key handling reviewed and documented",
+        "npm audit shows no high/critical issues",
+        "Chrome Web Store requirements checked"
+      ]
+    },
+    {
+      "id": "T14",
+      "phase": "Phase 4: Quality & Polish",
+      "category": "performance",
+      "title": "Performance optimization",
+      "description": "Optimize for performance targets: <2s AI processing, <500ms startup, <50MB baseline memory, cache hit rate >60%.",
+      "priority": "high",
+      "estimated_hours": 5,
+      "dependencies": ["T8", "T12"],
+      "recommendedApproaches": [],
+      "knownRisks": [],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "AI processing <2s (90th percentile)",
+        "Extension startup <500ms",
+        "Memory baseline <50MB",
+        "Cache hit rate >60%",
+        "No memory leaks detected"
+      ]
+    },
+    {
+      "id": "T15",
+      "phase": "Phase 4: Quality & Polish",
+      "category": "documentation",
+      "title": "Documentation and code comments",
+      "description": "Comprehensive documentation: README, API docs, inline comments, architecture diagrams, user guide.",
+      "priority": "medium",
+      "estimated_hours": 4,
+      "dependencies": [],
+      "recommendedApproaches": [],
+      "knownRisks": [],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "README with setup instructions",
+        "Architecture documentation in docs/",
+        "API documentation for public interfaces",
+        "Inline comments for complex logic",
+        "User guide for extension usage"
+      ]
+    },
+    {
+      "id": "T16",
+      "phase": "Phase 5: CI/CD & Deployment",
+      "category": "cicd",
+      "title": "GitHub Actions CI/CD pipeline",
+      "description": "Set up automated testing, linting, and build on push/PR. Optionally add release automation.",
+      "priority": "medium",
+      "estimated_hours": 4,
+      "dependencies": ["T12"],
+      "recommendedApproaches": [],
+      "knownRisks": [],
+      "evidenceSources": [],
+      "acceptance_criteria": [
+        "Tests run on every push/PR",
+        "Linting enforced in CI",
+        "Build artifacts generated",
+        "Optional: Release automation"
+      ]
+    }
+  ],
+  "dependency_graph": {
+    "T1": [],
+    "T2": [],
+    "T3": [],
+    "T4": [],
+    "T5": ["T1", "T3"],
+    "T6": ["T2"],
+    "T7": ["T2", "T5"],
+    "T8": ["T5", "T7"],
+    "T9": [],
+    "T10": ["T6"],
+    "T11": ["T8"],
+    "T12": ["T4", "T8", "T10"],
+    "T13": ["T6"],
+    "T14": ["T8", "T12"],
+    "T15": [],
+    "T16": ["T12"]
+  },
+  "critical_path": ["T1", "T5", "T8", "T12", "T13"],
+  "phase_summary": {
+    "phase_1": {
+      "tasks": ["T1", "T2", "T3", "T4"],
+      "estimated_hours": 16,
+      "focus": "Foundation with event-driven architecture"
+    },
+    "phase_2": {
+      "tasks": ["T5", "T6", "T7", "T8"],
+      "estimated_hours": 24,
+      "focus": "AI integration with security and performance"
+    },
+    "phase_3": {
+      "tasks": ["T9", "T10", "T11"],
+      "estimated_hours": 14,
+      "focus": "User-facing features and UX"
+    },
+    "phase_4": {
+      "tasks": ["T12", "T13", "T14", "T15"],
+      "estimated_hours": 23,
+      "focus": "Quality, security, and polish"
+    },
+    "phase_5": {
+      "tasks": ["T16"],
+      "estimated_hours": 4,
+      "focus": "Automation and deployment"
+    }
+  },
+  "total_estimated_hours": 81,
+  "realistic_timeline": "40-60 hours (accounting for unknowns and iterations)"
+}

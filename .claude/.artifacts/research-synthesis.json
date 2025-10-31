@@ -1,0 +1,210 @@
+{
+  "synthesis_meta": {
+    "total_sources": 30,
+    "research_completed": "2025-10-30",
+    "consensus_achieved": true,
+    "overall_confidence": 85,
+    "methodology": "Web research + documentation analysis + existing codebase review"
+  },
+  "recommendations": [
+    {
+      "category": "Chrome Built-in AI Integration",
+      "solution": "Use Prompt API with fallback architecture",
+      "confidence": 75,
+      "evidence": [
+        "https://developer.chrome.com/blog/ai-api-updates-io25",
+        "https://developer.chrome.com/docs/ai/prompt-api",
+        "https://developer.chrome.com/docs/ai/get-started"
+      ],
+      "details": "Prompt API available from Chrome 138 stable for extensions. Multimodal capabilities in Early Preview Program (EPP). Origin trial tokens expired - remove 'aiLanguageModelOriginTrial' permission.",
+      "supporting_agents": ["web-research-2", "academic-research"],
+      "alternatives": ["OpenAI API", "Anthropic Claude API", "Local text processing"]
+    },
+    {
+      "category": "Service Worker Lifecycle",
+      "solution": "Event-driven architecture with chrome.alarms for persistence",
+      "confidence": 95,
+      "evidence": [
+        "https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle",
+        "https://developer.chrome.com/docs/extensions/develop/migrate/to-service-workers"
+      ],
+      "details": "Register event listeners at top level (not async). Use chrome.alarms instead of setTimeout/setInterval. Service worker terminates after inactivity. Chrome 116+ extends lifetime with WebSocket connections.",
+      "supporting_agents": ["web-research-1", "github-quality"],
+      "alternatives": []
+    },
+    {
+      "category": "API Key Security",
+      "solution": "Backend proxy server for sensitive API calls",
+      "confidence": 90,
+      "evidence": [
+        "https://stackoverflow.com/questions/8577110/securing-website-api-keys-in-chrome-extensions",
+        "https://developer.chrome.com/docs/extensions/reference/api/storage",
+        "https://rustyzone.substack.com/p/secure-api-keys-in-a-chrome-extension"
+      ],
+      "details": "chrome.storage is NOT encrypted. Treat extensions like webpages - API keys are visible in source/devtools. For truly secure keys: proxy through backend server. For user-provided keys: use chrome.storage.sync with clear security warnings.",
+      "supporting_agents": ["academic-research", "github-security"],
+      "alternatives": ["AES-GCM encryption in IndexedDB (still client-side risk)", "OAuth flow with backend"]
+    },
+    {
+      "category": "Message Passing Architecture",
+      "solution": "Structured message routing with type-based dispatch",
+      "confidence": 88,
+      "evidence": [
+        "https://developer.chrome.com/docs/extensions/develop/concepts/messaging",
+        "Existing codebase: src/background/service-worker.js"
+      ],
+      "details": "Use {type, data, id} message structure. Return true for async responses. Implement centralized message router in service worker. Content scripts communicate via chrome.runtime.sendMessage.",
+      "supporting_agents": ["web-research-1", "github-quality", "code-review"],
+      "alternatives": []
+    },
+    {
+      "category": "Testing Strategy",
+      "solution": "Jest with chrome-extension mocks + manual testing",
+      "confidence": 82,
+      "evidence": [
+        "Existing package.json: jest configured",
+        "Common pattern in Chrome extension repos"
+      ],
+      "details": "Unit tests with chrome API mocks (jest-chrome). Integration tests for message flows. Manual testing in real Chrome environment for service worker lifecycle. Target ≥90% coverage on core logic.",
+      "supporting_agents": ["github-quality", "code-review"],
+      "alternatives": ["Puppeteer E2E tests", "Playwright for extension testing"]
+    }
+  ],
+  "technology_stack": {
+    "required": [
+      "Chrome Extension Manifest V3",
+      "JavaScript ES2022+",
+      "chrome.storage API (sync + local)",
+      "chrome.runtime messaging",
+      "Service Worker architecture"
+    ],
+    "recommended": [
+      "chrome.alarms API for persistence",
+      "TypeScript definitions (@types/chrome)",
+      "Jest for testing",
+      "ESLint with Chrome extension rules",
+      "Prompt API (with feature detection)"
+    ],
+    "avoid": [
+      "setTimeout/setInterval in service worker",
+      "Async event listener registration",
+      "Hardcoded API keys in source",
+      "chrome.storage for sensitive secrets",
+      "Expired origin trial tokens"
+    ]
+  },
+  "patterns": [
+    {
+      "name": "Event-Driven Service Worker",
+      "description": "Register all event listeners at module top level. Never register listeners inside async callbacks. Service worker may terminate anytime - design stateless.",
+      "relevance": ["background", "service-worker", "lifecycle"],
+      "sources": ["https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle"],
+      "code_example": "// CORRECT: Top-level listener\nchrome.runtime.onMessage.addListener((request, sender, sendResponse) => {\n  // handle message\n  return true; // keep channel open for async\n});\n\n// WRONG: Async listener registration\nasync function init() {\n  chrome.runtime.onMessage.addListener(...); // Will miss events!\n}"
+    },
+    {
+      "name": "Persistent Timers with chrome.alarms",
+      "description": "Use chrome.alarms for any periodic operations. Minimum 30s interval matches service worker lifecycle. Survives service worker termination.",
+      "relevance": ["background", "periodic-tasks", "persistence"],
+      "sources": ["https://developer.chrome.com/docs/extensions/reference/api/alarms"],
+      "code_example": "// Create alarm that survives service worker restart\nchrome.alarms.create('refresh', { periodInMinutes: 1 });\n\nchrome.alarms.onAlarm.addListener((alarm) => {\n  if (alarm.name === 'refresh') {\n    // Do periodic work\n  }\n});"
+    },
+    {
+      "name": "Backend API Proxy",
+      "description": "Sensitive API calls routed through backend server. Extension calls your server, server adds API key, forwards to third-party API, returns response.",
+      "relevance": ["security", "api-integration", "architecture"],
+      "sources": ["https://stackoverflow.com/questions/8577110/securing-website-api-keys-in-chrome-extensions"],
+      "code_example": "// Extension calls your server\nfetch('https://your-server.com/api/process', {\n  method: 'POST',\n  body: JSON.stringify({ text: userInput })\n});\n\n// Server adds API key\nconst response = await fetch('https://openai.com/v1/chat/completions', {\n  headers: { 'Authorization': `Bearer ${process.env.OPENAI_KEY}` },\n  body: JSON.stringify(request)\n});"
+    },
+    {
+      "name": "Prompt API Feature Detection",
+      "description": "Check for Prompt API availability before use. Graceful fallback to alternative AI provider or local processing.",
+      "relevance": ["ai-integration", "chrome-builtin-ai", "fallback"],
+      "sources": ["https://developer.chrome.com/docs/ai/built-in-apis"],
+      "code_example": "async function getAICapabilities() {\n  if ('ai' in window && 'createTextSession' in window.ai) {\n    const { available } = await window.ai.canCreateTextSession();\n    return available === 'readily';\n  }\n  return false;\n}\n\n// Use with fallback\nif (await getAICapabilities()) {\n  // Use Prompt API\n} else {\n  // Fallback to external API\n}"
+    },
+    {
+      "name": "Structured Message Routing",
+      "description": "Type-based message dispatch pattern. All messages have {type, data} structure. Centralized router handles all message types.",
+      "relevance": ["messaging", "architecture", "maintainability"],
+      "sources": ["Existing codebase: src/background/service-worker.js"],
+      "code_example": "chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {\n  switch (request.type) {\n    case 'AI_PROCESS':\n      handleAIProcessing(request.data)\n        .then(sendResponse)\n        .catch(error => sendResponse({ error: error.message }));\n      return true; // async\n    \n    case 'GET_SETTINGS':\n      chrome.storage.sync.get(['settings'], (result) => {\n        sendResponse(result.settings);\n      });\n      return true;\n    \n    default:\n      sendResponse({ error: 'Unknown message type' });\n  }\n});"
+    }
+  ],
+  "risks": [
+    {
+      "risk": "Service Worker Unexpected Termination",
+      "severity": "high",
+      "applies_to": ["background-tasks", "ai-processing", "state-management"],
+      "mitigation": "Design stateless service worker. Store critical state in chrome.storage. Use chrome.alarms for persistence. Test termination scenarios."
+    },
+    {
+      "risk": "Prompt API Unavailability",
+      "severity": "medium",
+      "applies_to": ["ai-integration", "chrome-builtin-ai"],
+      "mitigation": "Implement feature detection. Multi-provider fallback chain: Prompt API → External API → Local processing. Clear user communication about feature availability."
+    },
+    {
+      "risk": "API Key Exposure",
+      "severity": "critical",
+      "applies_to": ["security", "api-integration"],
+      "mitigation": "NEVER hardcode API keys. For sensitive operations: backend proxy server. For user-provided keys: chrome.storage.sync + security warnings. Document risks clearly."
+    },
+    {
+      "risk": "Async Event Listener Registration",
+      "severity": "high",
+      "applies_to": ["service-worker", "event-handling"],
+      "mitigation": "Register ALL listeners at module top level. Never inside promises, async functions, or callbacks. Service worker reinitializes on events - async listeners will be missed."
+    },
+    {
+      "risk": "chrome.storage Not Encrypted",
+      "severity": "medium",
+      "applies_to": ["storage", "security"],
+      "mitigation": "Never store truly sensitive data (API keys for production services). Use for user preferences and non-sensitive configuration only. Document security limitations to users."
+    },
+    {
+      "risk": "Content Script Injection Conflicts",
+      "severity": "medium",
+      "applies_to": ["content-scripts", "compatibility"],
+      "mitigation": "Use unique namespacing (ai-chrome-ext-*). Test on high-traffic sites. Minimize global scope pollution. Add option to disable content scripts."
+    },
+    {
+      "risk": "Test Mocks vs Real Behavior Mismatch",
+      "severity": "medium",
+      "applies_to": ["testing", "quality-assurance"],
+      "mitigation": "Use high-quality chrome-extension mocks (jest-chrome). Add manual testing checklist. Test in real Chrome environment. Implement theater detection to ensure real functionality."
+    },
+    {
+      "risk": "Chrome API Changes/Deprecation",
+      "severity": "low",
+      "applies_to": ["maintenance", "compatibility"],
+      "mitigation": "Follow Chrome for Developers blog. Remove deprecated APIs promptly (e.g., expired origin trial tokens). Test on Chrome Dev/Canary channels."
+    }
+  ],
+  "contradictions": [],
+  "implementation_priorities": {
+    "phase_1_foundation": [
+      "Event-driven service worker with top-level listeners",
+      "Structured message routing pattern",
+      "chrome.storage for settings and cache",
+      "Basic error handling and logging"
+    ],
+    "phase_2_ai_integration": [
+      "Prompt API feature detection",
+      "Multi-provider fallback architecture",
+      "Backend proxy for sensitive API calls (if needed)",
+      "Response caching with TTL"
+    ],
+    "phase_3_robustness": [
+      "chrome.alarms for persistent operations",
+      "Comprehensive error recovery",
+      "Service worker lifecycle testing",
+      "Theater detection for real functionality"
+    ],
+    "phase_4_polish": [
+      "Security audit and CSP review",
+      "Performance optimization",
+      "Documentation and code comments",
+      "Chrome Web Store preparation"
+    ]
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "epp_enrollment": {
+    "process": "Sign up at developer.chrome.com/docs/ai/join-epp",
+    "approval_timeline": "IMMEDIATE - No approval wait, instant access after signup",
+    "requirements": [
+      "Google account",
+      "Chrome browser (Canary, Dev, or Stable 138+)",
+      "Agree to terms and provide feedback"
+    ],
+    "restrictions": [
+      "Local development and prototyping only",
+      "Experimental APIs (subject to change)",
+      "Not for production deployment",
+      "Feedback encouraged to Chrome team"
+    ],
+    "judge_access_question": {
+      "concern": "Can hackathon judges access EPP features?",
+      "answer": "MAYBE - Judges likely have EPP access (developer audience), but NOT guaranteed",
+      "mitigation": "MUST include fallback OR clear setup instructions in README",
+      "risk_level": "MEDIUM-HIGH"
+    }
+  },
+
+  "channel_availability_matrix": {
+    "chrome_canary": {
+      "version_latest": "141+",
+      "multimodal_api": "YES (EPP enrolled + flag enabled)",
+      "stable_apis": "YES (Summarizer, Translator, Rewriter, LanguageDetector)",
+      "recommended_for": "Bleeding edge testing, highest feature access",
+      "download": "https://www.google.com/chrome/canary/"
+    },
+    "chrome_dev": {
+      "version_latest": "139+",
+      "multimodal_api": "YES (EPP enrolled + flag enabled)",
+      "stable_apis": "YES (Summarizer, Translator, Rewriter)",
+      "recommended_for": "Development testing, more stable than Canary"
+    },
+    "chrome_stable": {
+      "version_latest": "138+",
+      "multimodal_api": "YES (EPP enrolled + flag enabled)",
+      "stable_apis": "YES (Summarizer, Translator, Rewriter - origin trial)",
+      "recommended_for": "Production-like testing, most judges will use this",
+      "note": "Multimodal requires flag: chrome://flags/#prompt-api-for-gemini-nano-multimodal-input"
+    }
+  },
+
+  "fallback_options": {
+    "firebase_ai_logic": {
+      "setup_complexity": "MEDIUM (2-3 hours)",
+      "cost": {
+        "free_tier": "Limited requests/month",
+        "pricing": "Pay-per-use beyond free tier",
+        "hackathon_estimate": "100-500 calls = $5-20 estimated"
+      },
+      "capabilities": "Full Gemini model access (better than Nano)",
+      "latency": "200-500ms (slower than on-device)",
+      "privacy": "Images sent to cloud (not on-device)",
+      "setup_steps": [
+        "Create Firebase project",
+        "Enable AI Logic API",
+        "Configure authentication",
+        "Integrate SDK into extension"
+      ],
+      "url": "https://firebase.google.com/docs/ai-logic"
+    },
+    "gemini_api_direct": {
+      "setup_complexity": "LOW (30 minutes)",
+      "cost": {
+        "free_tier": "15 requests/minute, 1500 requests/day",
+        "pricing": "Free tier sufficient for hackathon (100-500 calls)",
+        "paid_tier": "$0.00025 per 1K characters"
+      },
+      "capabilities": "Full Gemini 1.5 Pro/Flash (multimodal)",
+      "latency": "300-800ms",
+      "privacy": "Images sent to Google Cloud (not on-device)",
+      "quota_limits": "15 RPM = sufficient for demo/testing",
+      "setup_steps": [
+        "Get Gemini API key from aistudio.google.com",
+        "Store key in chrome.storage (never hardcode)",
+        "Use fetch() to call Gemini API",
+        "Handle rate limiting with exponential backoff"
+      ],
+      "url": "https://ai.google.dev/",
+      "recommendation": "BEST FALLBACK - Free tier, easy setup, full multimodal"
+    },
+    "hybrid_approach": {
+      "strategy": "On-device (EPP) primary, cloud fallback when unavailable",
+      "implementation": [
+        "Check if chrome.aiOriginTrial.languageModel is available",
+        "If YES: Use multimodal Prompt API (on-device, fast, private)",
+        "If NO: Fall back to Gemini API (cloud, slower, still works)",
+        "Show badge: 'On-device' or 'Cloud' mode"
+      ],
+      "messaging": "Privacy-first with cloud fallback for wider compatibility",
+      "user_experience": "Seamless - works for everyone (EPP or not)",
+      "recommendation": "OPTIMAL - Best of both worlds"
+    }
+  },
+
+  "cost_quota_analysis": {
+    "on_device_epp": {
+      "cost": "$0 (completely free)",
+      "quota": "No API quotas (local model)",
+      "limitations": "EPP enrollment + 22GB disk space + 16GB RAM"
+    },
+    "gemini_api_free_tier": {
+      "cost": "$0 for hackathon usage",
+      "quota": "15 requests/minute, 1500/day",
+      "hackathon_usage_estimate": {
+        "development_testing": "50-100 requests",
+        "demo_preparation": "20-30 requests",
+        "judge_testing": "10-20 requests",
+        "total": "80-150 requests",
+        "within_free_tier": "YES (well under 1500/day limit)"
+      }
+    },
+    "firebase_ai_logic": {
+      "cost": "$5-20 estimated for hackathon",
+      "quota": "Variable by pricing plan",
+      "note": "More expensive than Gemini API, less recommended"
+    }
+  },
+
+  "deployment_recommendations": {
+    "for_diagrambuddy": {
+      "primary": "Multimodal Prompt API (EPP) for on-device privacy",
+      "fallback": "Gemini API direct (free tier, easy setup)",
+      "architecture": "Hybrid - try EPP first, fall back to Gemini API",
+      "setup_instructions_for_judges": [
+        "Option 1 (Privacy mode): Enroll in EPP, enable flag, reload extension",
+        "Option 2 (Cloud mode): Works automatically with Gemini API fallback",
+        "Both options fully functional, Option 1 is faster and private"
+      ],
+      "risk_mitigation": "Fallback ensures judges can test even without EPP"
+    },
+    "api_validation_script": {
+      "location": "Include test-multimodal.html in repo",
+      "purpose": "Let judges verify EPP access in 30 seconds",
+      "implementation": "Simple HTML page that tests chrome.aiOriginTrial.languageModel"
+    }
+  },
+
+  "risk_assessment": {
+    "epp_enrollment_risk": "LOW (10%)",
+    "reasoning": "Instant access, no approval wait, judges likely enrolled",
+    "fallback_mitigates": "Gemini API fallback reduces risk to near-zero",
+    "cost_risk": "ZERO (0%)",
+    "reasoning": "Free tier covers all hackathon usage",
+    "quota_risk": "ZERO (0%)",
+    "reasoning": "15 RPM, 1500/day far exceeds hackathon needs (80-150 calls)",
+    "overall_deployment_risk": "LOW (5%)",
+    "reasoning": "Hybrid approach ensures functionality regardless of EPP access"
+  },
+
+  "evidence_sources": [
+    "https://developer.chrome.com/docs/ai/join-epp",
+    "https://ai.google.dev/pricing",
+    "https://firebase.google.com/docs/ai-logic",
+    "https://developer.chrome.com/docs/ai/built-in-apis",
+    "https://aistudio.google.com/"
+  ]
+}

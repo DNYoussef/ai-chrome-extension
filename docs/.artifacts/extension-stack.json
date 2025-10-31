@@ -1,0 +1,197 @@
+{
+  "boilerplate_comparison": {
+    "gemini_nano_api_kickstart": {
+      "repo": "gagarinyury/Gemini-Nano-API-Kickstart",
+      "url": "https://github.com/gagarinyury/Gemini-Nano-API-Kickstart",
+      "quality_score": 95,
+      "setup_time": "30 minutes",
+      "strengths": [
+        "Production-ready testing suite",
+        "100% coverage of Chrome Built-in AI APIs",
+        "Model load time <3 seconds (session caching)",
+        "1100+ lines of battle-tested code",
+        "Error handling and capability checks built-in",
+        "Environment validation (Chrome version, disk space, API availability)",
+        "Progress monitoring for API calls"
+      ],
+      "features": [
+        "LanguageModel API (Gemini Nano)",
+        "Summarizer API",
+        "LanguageDetector API",
+        "Session management",
+        "Markdown output support"
+      ],
+      "maintenance": "ACTIVE (recently updated for Chrome 138+)",
+      "documentation": "EXCELLENT - Clear README, setup instructions, code examples",
+      "community_support": "Growing (built for hackathons)",
+      "recommendation": "TOP CHOICE - Built specifically for rapid Chrome AI extension development"
+    },
+    "chrome_extension_samples": {
+      "repo": "GoogleChrome/chrome-extensions-samples",
+      "url": "https://github.com/GoogleChrome/chrome-extensions-samples",
+      "quality_score": 85,
+      "setup_time": "15-30 minutes (per sample)",
+      "strengths": [
+        "Official Google samples",
+        "Manifest V3 best practices",
+        "Context menu patterns",
+        "Side panel architecture",
+        "Service worker examples"
+      ],
+      "weaknesses": [
+        "Minimal examples (need to compose multiple)",
+        "No AI-specific features",
+        "Requires more assembly"
+      ],
+      "maintenance": "ACTIVE (Google official)",
+      "documentation": "GOOD - Standard examples with comments",
+      "recommendation": "REFERENCE - Use for specific patterns (context menu, side panel)"
+    },
+    "nanochat": {
+      "repo": "abpai/NanoChat",
+      "url": "https://github.com/abpai/NanoChat",
+      "quality_score": 75,
+      "setup_time": "20 minutes",
+      "strengths": [
+        "Tab context extraction patterns",
+        "Local storage examples",
+        "Chat UI implementation"
+      ],
+      "weaknesses": [
+        "Less comprehensive than Kickstart",
+        "Chat-specific (may need adaptation)"
+      ],
+      "maintenance": "MODERATE",
+      "documentation": "FAIR",
+      "recommendation": "OPTIONAL - Only if building chat interface"
+    }
+  },
+
+  "recommended_stack": {
+    "base": "Gemini-Nano-API-Kickstart (clone and strip to essentials)",
+    "architecture": "Manifest V3 service worker + content script + context menu + popup",
+    "components_to_reuse": [
+      "Session management (caching pattern)",
+      "Error handling and capability checks",
+      "API calling patterns",
+      "Environment validation"
+    ],
+    "components_to_build": [
+      "Context menu integration (copy from chrome-extension-samples)",
+      "Image capture and ImageBitmap conversion",
+      "Multimodal prompt structure",
+      "Structured output formatting",
+      "Results display UI (popup or side panel)"
+    ],
+    "estimated_custom_code": "200-300 lines (rest is LEGO brick assembly)",
+    "setup_speed_estimate": "Hour 0-1: Clone Kickstart, strip to core, add context menu"
+  },
+
+  "manifest_v3_best_practices": {
+    "service_worker": {
+      "pattern": "Event-driven lifecycle (may terminate)",
+      "best_practices": [
+        "No DOM access (use content scripts for that)",
+        "Session caching to avoid cold start (2-3s)",
+        "Use chrome.storage for persistence",
+        "Message passing for communication"
+      ],
+      "pitfalls": [
+        "Session invalidation if worker terminates",
+        "Can't access page content directly",
+        "Limited lifecycle control"
+      ]
+    },
+    "content_scripts": {
+      "pattern": "Injected into web pages, can access DOM",
+      "best_practices": [
+        "Detect images on page",
+        "Capture user interactions (right-click)",
+        "Send data to service worker via messaging"
+      ],
+      "pitfalls": [
+        "CORS restrictions on image loading",
+        "Isolated execution context (can't access page's JS)",
+        "Performance impact if too heavy"
+      ]
+    },
+    "context_menu": {
+      "pattern": "Right-click menu integration",
+      "best_practices": [
+        "Register in service worker",
+        "Context-specific (only show on images)",
+        "Clear action labels"
+      ],
+      "example_code": "chrome.contextMenus.create({id: 'analyze-image', title: 'Explain this diagram', contexts: ['image']})"
+    },
+    "message_passing": {
+      "pattern": "Communication between content script and service worker",
+      "best_practices": [
+        "Content script → Service worker: chrome.runtime.sendMessage({type, payload})",
+        "Service worker → Content script: chrome.tabs.sendMessage(tabId, {type, result})",
+        "Always include message type for routing"
+      ],
+      "pitfalls": [
+        "Async communication (use promises)",
+        "Message size limits",
+        "Context may be invalidated"
+      ]
+    },
+    "permissions": {
+      "required": ["storage", "activeTab", "contextMenus"],
+      "optional": ["scripting (for content script injection)"],
+      "host_permissions": ["https://api.anthropic.com/* (if using fallback)"]
+    }
+  },
+
+  "common_pitfalls": {
+    "permission_issues": {
+      "symptom": "Extension can't access APIs or web pages",
+      "cause": "Missing permissions in manifest.json",
+      "fix": "Add required permissions, reload extension",
+      "prevention": "Check chrome://extensions/ for permission errors"
+    },
+    "session_management_failures": {
+      "symptom": "API calls fail after service worker restarts",
+      "cause": "Session not persisted or recreated",
+      "fix": "Implement session caching (Kickstart pattern)",
+      "prevention": "Test with service worker termination (chrome://serviceworker-internals/)"
+    },
+    "context_invalidation": {
+      "symptom": "Receiving context invalidated errors",
+      "cause": "Extension reloaded during development",
+      "fix": "Reload page after extension reload",
+      "prevention": "Use stable APIs, minimize extension reloads"
+    },
+    "testing_challenges": {
+      "symptom": "Hard to test AI API responses",
+      "cause": "Model behavior varies, EPP requirements",
+      "fix": "Manual testing with diverse inputs, mock for unit tests",
+      "prevention": "Curate test images that work well"
+    },
+    "image_bitmap_conversion": {
+      "symptom": "createImageBitmap() fails",
+      "cause": "CORS, unsupported format, size limits",
+      "fix": "Use blob, convert formats, check image source",
+      "prevention": "Test with various image sources (local, web, data URLs)"
+    }
+  },
+
+  "development_timeline_estimate": {
+    "hour_0_1": "Clone Kickstart, strip to essentials, add context menu",
+    "hour_1_2": "Implement image capture and ImageBitmap conversion",
+    "hour_2_4": "Multimodal API integration with prompt engineering",
+    "hour_4_6": "Structured output formatting (numbered lists, bullets)",
+    "hour_6_8": "UI polish (popup display, copy-to-clipboard, error handling)",
+    "hour_8_10": "Testing with diverse images, demo preparation",
+    "hour_10_12": "README, video demo, Devpost submission"
+  },
+
+  "evidence_sources": [
+    "https://github.com/gagarinyury/Gemini-Nano-API-Kickstart",
+    "https://github.com/GoogleChrome/chrome-extensions-samples",
+    "https://github.com/abpai/NanoChat",
+    "https://developer.chrome.com/docs/extensions/mv3/",
+    "https://developer.chrome.com/docs/extensions/ai"
+  ]
+}

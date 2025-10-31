@@ -1,0 +1,582 @@
+{
+  "metadata": {
+    "project": "AI Chrome Extension",
+    "loop": 2,
+    "phase": "parallel-swarm-implementation",
+    "version": "1.0",
+    "timestamp": "2025-10-30T00:00:00.000Z",
+    "loop1_package": "integration/loop1-to-loop2",
+    "total_tasks": 16,
+    "total_agents": 8,
+    "skill_based_tasks": 4,
+    "custom_instruction_tasks": 12,
+    "parallel_groups": 8
+  },
+  "agent_registry_used": {
+    "backend-dev": "Backend API development, service workers, storage, error handling",
+    "coder": "General implementation, UI/UX, content scripts",
+    "tester": "Testing specialist with jest-chrome expertise",
+    "reviewer": "Code review and security auditing",
+    "perf-analyzer": "Performance optimization and profiling",
+    "cicd-engineer": "CI/CD pipeline automation",
+    "ml-developer": "AI/ML integration (not used - backend-dev handles AI)",
+    "system-architect": "Architecture design (not used - covered in Loop 1)"
+  },
+  "tasks": [
+    {
+      "taskId": "T1",
+      "title": "Implement event-driven service worker with top-level listeners",
+      "phase": "Phase 1: Foundation",
+      "category": "architecture",
+      "priority": "critical",
+      "estimated_hours": 5,
+      "taskType": "backend",
+      "assignedAgent": "backend-dev",
+      "useSkill": null,
+      "customInstructions": "Refactor src/background/service-worker.js to strictly follow Chrome Manifest V3 best practices:\n\n1. Register ALL event listeners at module top level (never inside async functions or promises)\n2. Use stateless design - service worker may terminate at any time\n3. Replace setTimeout/setInterval with chrome.alarms API\n4. Store ALL state in chrome.storage immediately, never rely on in-memory state\n5. Use 'return true' for async message handlers to keep channel open\n6. Design all operations as idempotent (may restart mid-operation)\n\nImplementation checklist:\n- chrome.runtime.onMessage at top level\n- chrome.contextMenus.onClicked at top level\n- chrome.alarms.onAlarm at top level\n- Message routing with proper async handling\n- State persistence via chrome.storage\n- ESLint rule to detect async listener registration\n\nFiles to modify:\n- src/background/service-worker.js (main refactor)\n- .eslintrc.js (add chrome-extension/no-async-event-listeners rule)",
+      "loop1_research": {
+        "pattern": "Event-Driven Service Worker",
+        "confidence": 95,
+        "anti_patterns": ["Async listener registration", "setTimeout/setInterval", "Stateful design"]
+      },
+      "loop1_risk_mitigation": "ESLint rule + code review + top-level pattern enforcement (98.6% risk reduction)",
+      "acceptance_criteria": [
+        "All event listeners registered at module top level",
+        "Zero use of setTimeout/setInterval (use chrome.alarms instead)",
+        "Service worker can restart without data loss",
+        "Message routing handles all defined message types",
+        "ESLint rule configured to detect async listener registration"
+      ],
+      "dependencies": [],
+      "parallelGroup": 1
+    },
+    {
+      "taskId": "T2",
+      "title": "Build storage manager with security documentation",
+      "phase": "Phase 1: Foundation",
+      "category": "storage",
+      "priority": "high",
+      "estimated_hours": 4,
+      "taskType": "backend",
+      "assignedAgent": "backend-dev",
+      "useSkill": null,
+      "customInstructions": "Create src/background/storage-manager.js as abstraction layer for chrome.storage APIs:\n\n1. Abstraction API:\n   - getSettings() → chrome.storage.sync\n   - setSettings() → chrome.storage.sync\n   - getCache() → chrome.storage.local\n   - setCache() → chrome.storage.local\n   - clearCache() → chrome.storage.local.clear\n\n2. TTL Implementation:\n   - Cache entries: { value, timestamp, ttl }\n   - Default TTL: 24 hours (configurable)\n   - Auto-cleanup on read if expired\n\n3. Size Management:\n   - Enforce chrome.storage.sync limits (100KB total)\n   - Enforce chrome.storage.local limits (10MB total)\n   - Clear error messages when limits exceeded\n\n4. Security Documentation:\n   - Add prominent code comments: 'WARNING: chrome.storage is NOT encrypted at rest'\n   - Document in README: unsuitable for production API keys\n   - Recommend backend proxy for sensitive credentials\n\nFiles to create:\n- src/background/storage-manager.js\n- tests/storage-manager.test.js (jest-chrome mocks)",
+      "loop1_research": {
+        "finding": "chrome.storage NOT encrypted at rest",
+        "confidence": 95,
+        "security_implication": "Unsuitable for truly sensitive data like production API keys"
+      },
+      "loop1_risk_mitigation": "Clear documentation + user warnings + backend proxy option",
+      "acceptance_criteria": [
+        "Clean API for all storage operations",
+        "Cache with configurable TTL functional",
+        "Size limits enforced with clear error messages",
+        "Security limitations documented in code and README",
+        "Unit tests with jest-chrome storage mocks"
+      ],
+      "dependencies": [],
+      "parallelGroup": 1
+    },
+    {
+      "taskId": "T3",
+      "title": "Implement error handling with exponential backoff",
+      "phase": "Phase 1: Foundation",
+      "category": "error-handling",
+      "priority": "high",
+      "estimated_hours": 5,
+      "taskType": "backend",
+      "assignedAgent": "backend-dev",
+      "useSkill": null,
+      "customInstructions": "Create src/lib/utils/error-handler.js with comprehensive error handling:\n\n1. Error Classes:\n   - NetworkError (network connectivity issues)\n   - APIRateLimitError (429 responses)\n   - APIQuotaError (quota exceeded)\n   - UserInputError (invalid user input)\n   - SystemError (internal errors)\n\n2. Exponential Backoff:\n   - Pattern: 1s, 2s, 4s, 8s, 16s (max 5 retries)\n   - For 429 errors: check x-ratelimit-reset header\n   - Jitter: add random 0-500ms to prevent thundering herd\n\n3. User-Friendly Messages:\n   - Map error codes to actionable guidance\n   - Example: '429 → Please wait a moment, AI service is busy'\n   - Example: 'Network error → Check internet connection'\n\n4. Logging:\n   - Debug level (dev): verbose with stack traces\n   - Info level: normal operation events\n   - Warn level: recoverable errors\n   - Error level: critical failures\n   - Never log API keys or sensitive data\n\nFiles to create:\n- src/lib/utils/error-handler.js\n- tests/error-handler.test.js (mock API failures)",
+      "loop1_research": {
+        "pattern": "Exponential Backoff for Rate Limits",
+        "confidence": 90,
+        "sources": ["OpenAI cookbook", "Rate limiting best practices"]
+      },
+      "loop1_risk_mitigation": "Exponential backoff + x-ratelimit-* monitoring + batching + caching",
+      "acceptance_criteria": [
+        "All error types properly categorized",
+        "Exponential backoff tested with mock failures",
+        "User-friendly messages for common errors",
+        "Logging respects environment (verbose in dev, minimal in production)",
+        "Unit tests cover all retry scenarios"
+      ],
+      "dependencies": [],
+      "parallelGroup": 1
+    },
+    {
+      "taskId": "T4",
+      "title": "Configure jest + jest-chrome with comprehensive setup",
+      "phase": "Phase 1: Foundation",
+      "category": "testing",
+      "priority": "critical",
+      "estimated_hours": 6,
+      "taskType": "testing",
+      "assignedAgent": "tester",
+      "useSkill": null,
+      "customInstructions": "Set up comprehensive Jest testing environment with jest-chrome mocks:\n\n1. Installation:\n   - npm install --save-dev jest jest-chrome @types/jest\n\n2. Configuration (jest.config.js):\n   - testEnvironment: 'jsdom'\n   - setupFilesAfterEnv: ['./tests/setup.js']\n   - collectCoverageFrom: ['src/**/*.js', '!src/**/*.test.js']\n   - coverageThreshold: { global: { branches: 90, functions: 90, lines: 90, statements: 90 } }\n\n3. Setup File (tests/setup.js):\n   - Object.assign(global, require('jest-chrome'))\n   - Reset mocks between tests: beforeEach(() => chrome.reset())\n\n4. Test Utilities (tests/utils.js):\n   - mockChromeAPI() → helper to set up Chrome API mocks\n   - resetChromeMocks() → clean state between tests\n   - createMockMessage(type, payload) → message fixtures\n   - createMockSender() → sender object fixtures\n\n5. Fixtures (tests/fixtures/):\n   - sampleMessages.js → example messages\n   - mockSettings.js → example settings\n   - mockAIResponses.js → example AI responses\n\n6. Sample Tests:\n   - tests/service-worker.test.js → basic service worker tests\n   - tests/storage-manager.test.js → storage tests\n   - tests/message-routing.test.js → message handling tests\n\nFiles to create:\n- jest.config.js\n- tests/setup.js\n- tests/utils.js\n- tests/fixtures/ (directory with sample data)",
+      "loop1_research": {
+        "library": "jest-chrome",
+        "confidence": 85,
+        "setup_pattern": "setupFilesAfterEnv + global chrome assignment"
+      },
+      "loop1_risk_mitigation": "jest-chrome + manual testing + theater detection (78.2% risk reduction)",
+      "acceptance_criteria": [
+        "jest-chrome properly configured and working",
+        "Chrome API mocks reset between tests",
+        "Test utilities reduce boilerplate",
+        "Sample tests for each component type",
+        "Coverage reporting functional (jest --coverage)"
+      ],
+      "dependencies": [],
+      "parallelGroup": 1
+    },
+    {
+      "taskId": "T5",
+      "title": "Build AI provider abstraction with multi-provider fallback",
+      "phase": "Phase 2: AI Integration",
+      "category": "ai-integration",
+      "priority": "critical",
+      "estimated_hours": 10,
+      "taskType": "backend",
+      "assignedAgent": "backend-dev",
+      "useSkill": null,
+      "customInstructions": "Create AI provider abstraction layer with multi-provider fallback chain:\n\n1. Base Interface (src/lib/ai-providers/base-provider.js):\n   - abstract class AIProvider\n   - async process(text, options) → AI response\n   - getCapabilities() → { maxTokens, streaming, multimodal }\n   - async isAvailable() → boolean (feature detection)\n\n2. Chrome AI Provider (src/lib/ai-providers/chrome-ai.js):\n   - Feature detection: window.ai?.canCreateTextSession()\n   - Handle 'readily' vs 'after-download' status\n   - Text-only support (Chrome 138+ stable)\n   - Multimodal only in EPP (experimental)\n\n3. OpenAI Provider (src/lib/ai-providers/openai.js):\n   - Endpoint: https://api.openai.com/v1/chat/completions\n   - Monitor x-ratelimit-* headers\n   - Exponential backoff on 429\n   - Batch support for multiple requests\n\n4. Anthropic Provider (src/lib/ai-providers/anthropic.js):\n   - Endpoint: https://api.anthropic.com/v1/messages\n   - Streaming support\n   - Error handling for quota/rate limits\n\n5. Local Provider (src/lib/ai-providers/local.js):\n   - Simple fallback (no API required)\n   - Basic transformations: capitalization, word count, simple formatting\n\n6. Fallback Chain (src/lib/ai-providers/provider-manager.js):\n   - Order: Chrome AI → OpenAI → Anthropic → Local → Error\n   - Automatic provider selection based on availability\n   - Cache provider availability status\n\nFiles to create:\n- src/lib/ai-providers/base-provider.js\n- src/lib/ai-providers/chrome-ai.js\n- src/lib/ai-providers/openai.js\n- src/lib/ai-providers/anthropic.js\n- src/lib/ai-providers/local.js\n- src/lib/ai-providers/provider-manager.js\n- tests/ai-providers/ (test suite for each provider)",
+      "loop1_research": {
+        "pattern": "Feature Detection for Prompt API + Multi-provider fallback",
+        "confidence": 78,
+        "chrome_ai_status": "Chrome 138+ stable for extensions (text-only), multimodal EPP-only"
+      },
+      "loop1_risk_mitigation": "Feature detection + multi-provider fallback chain (93.3% risk reduction)",
+      "acceptance_criteria": [
+        "Base AIProvider interface defined",
+        "Chrome Prompt API with feature detection working",
+        "External providers (OpenAI, Anthropic) functional",
+        "Fallback chain automatically selects best available provider",
+        "Clear error messages when all providers fail",
+        "Unit tests mock each provider, integration tests validate fallback"
+      ],
+      "dependencies": ["T1", "T3"],
+      "parallelGroup": 2
+    },
+    {
+      "taskId": "T6",
+      "title": "Implement API key security with warnings and best practices",
+      "phase": "Phase 2: AI Integration",
+      "category": "security",
+      "priority": "critical",
+      "estimated_hours": 5,
+      "taskType": "backend",
+      "assignedAgent": "backend-dev",
+      "useSkill": null,
+      "customInstructions": "Implement secure API key management with user warnings:\n\n1. Storage Strategy:\n   - chrome.storage.sync for user-provided API keys\n   - Prominent warnings BEFORE key input\n   - Option to test key validity\n\n2. Settings UI (src/options/options.html + options.js):\n   - Warning message: 'API keys are stored locally on your device and are NOT encrypted. For production use, consider a backend proxy.'\n   - Input fields for OpenAI and Anthropic keys\n   - 'Test Connection' button for each provider\n   - Visual feedback (green = valid, red = invalid)\n\n3. Key Validation:\n   - Format checking (length, prefix)\n   - Test API call with minimal usage\n   - Clear error messages if validation fails\n\n4. Security Audit:\n   - Never hardcode API keys (scan codebase)\n   - Never log API keys (sanitize in error logs)\n   - Always use HTTPS for API calls\n   - Document backend proxy pattern in README\n\n5. Backend Proxy Documentation (docs/BACKEND_PROXY.md):\n   - Pattern: User → Extension → Your Backend → AI Provider\n   - Benefits: Keys stay server-side, better rate limiting\n   - Example implementation (Node.js/Express)\n\nFiles to modify/create:\n- src/options/options.html (add warnings + key inputs)\n- src/options/options.js (validation logic)\n- src/background/storage-manager.js (key storage methods)\n- docs/BACKEND_PROXY.md (proxy pattern documentation)\n- .gitignore (ensure *.env, *secrets* are excluded)",
+      "loop1_research": {
+        "finding": "chrome.storage NOT encrypted, keys visible in source/devtools",
+        "confidence": 92,
+        "chrome_web_store_requirement": "HTTPS transmission + encryption at rest for sensitive data"
+      },
+      "loop1_risk_mitigation": "Backend proxy option + user warnings + never hardcode (84.0% risk reduction)",
+      "acceptance_criteria": [
+        "Security warnings visible in settings UI",
+        "API key validation functional",
+        "Keys never appear in logs or console",
+        "Backend proxy pattern documented",
+        "Privacy policy drafted (if needed)",
+        "Security audit passes (no hardcoded keys, proper HTTPS)"
+      ],
+      "dependencies": ["T2"],
+      "parallelGroup": 2
+    },
+    {
+      "taskId": "T7",
+      "title": "Implement AI response caching with intelligent invalidation",
+      "phase": "Phase 2: AI Integration",
+      "category": "caching",
+      "priority": "medium",
+      "estimated_hours": 5,
+      "taskType": "backend",
+      "assignedAgent": "backend-dev",
+      "useSkill": null,
+      "customInstructions": "Build intelligent caching system for AI responses:\n\n1. Cache Structure (chrome.storage.local):\n   - Key: hash(provider + text + options)\n   - Value: { text, options, response, timestamp, provider, size }\n   - Namespace: 'ai-cache-'\n\n2. TTL Management:\n   - Default TTL: 24 hours (configurable)\n   - Check on read: if (now - timestamp > ttl) delete and return null\n   - Background cleanup: chrome.alarms for periodic cleanup\n\n3. Size Management:\n   - Track total cache size (max 10MB for chrome.storage.local)\n   - LRU eviction when approaching limit (8MB threshold)\n   - Eviction strategy: sort by last access time, remove oldest\n\n4. Invalidation Triggers:\n   - Settings change (API key updated, provider changed)\n   - Manual clear (user action)\n   - TTL expiry\n   - Size limit reached\n\n5. Cache Statistics:\n   - Track hit rate: hits / (hits + misses)\n   - Total entries\n   - Size used\n   - Expose via chrome.storage.local get('cache-stats')\n\n6. API (src/background/cache-manager.js):\n   - async get(provider, text, options) → cached response or null\n   - async set(provider, text, options, response)\n   - async clear() → remove all cache\n   - async getStats() → { hitRate, entries, sizeUsed }\n\nFiles to create:\n- src/background/cache-manager.js\n- tests/cache-manager.test.js (mock time for TTL testing)",
+      "loop1_research": {
+        "optimization": "Cache frequent queries to reduce API costs and improve response time",
+        "confidence": 85,
+        "target": ">60% cache hit rate for repeated queries"
+      },
+      "loop1_risk_mitigation": "TTL + size limits + LRU eviction",
+      "acceptance_criteria": [
+        "Cache hit rate >60% in testing",
+        "TTL expiration functional",
+        "Size limits enforced (10MB)",
+        "Cache invalidates on settings change",
+        "LRU eviction works correctly",
+        "Statistics tracking accurate"
+      ],
+      "dependencies": ["T2", "T5"],
+      "parallelGroup": 3
+    },
+    {
+      "taskId": "T8",
+      "title": "Build AI processing pipeline with rate limiting",
+      "phase": "Phase 2: AI Integration",
+      "category": "ai-integration",
+      "priority": "critical",
+      "estimated_hours": 8,
+      "taskType": "backend",
+      "assignedAgent": "backend-dev",
+      "useSkill": null,
+      "customInstructions": "Create comprehensive AI processing pipeline orchestrating all components:\n\n1. Pipeline Stages (src/background/ai-processor.js):\n   a) Check cache (if hit, return immediately)\n   b) Select provider (use provider-manager fallback chain)\n   c) Rate limit check (monitor x-ratelimit-* headers)\n   d) Execute request (with error handling)\n   e) Handle errors (exponential backoff if needed)\n   f) Cache response (if successful)\n   g) Return result\n\n2. Rate Limiting:\n   - Monitor x-ratelimit-remaining header\n   - Monitor x-ratelimit-reset header\n   - If remaining < 10, delay next request\n   - If 429 error, use x-ratelimit-reset for backoff\n   - Track rate limit state per provider\n\n3. Batch Processing (optional for performance):\n   - Queue multiple requests\n   - Process in batches if provider supports\n   - Debounce rapid requests (100ms window)\n\n4. Request Options:\n   - maxTokens (default 500)\n   - temperature (default 0.7)\n   - provider (optional override for fallback chain)\n   - useCache (default true)\n\n5. Response Normalization:\n   - Standardize response format across providers\n   - { text, provider, cached, latency, tokens }\n\n6. Performance Tracking:\n   - Log latency per request\n   - Track provider used\n   - Cache hit/miss ratio\n   - Store metrics in chrome.storage.local\n\n7. Message Integration:\n   - Listen for 'AI_PROCESS' messages from content scripts/popup\n   - Send 'AI_RESULT' messages back\n   - Handle errors with 'AI_ERROR' messages\n\nFiles to create:\n- src/background/ai-processor.js (main pipeline)\n- tests/ai-processor.test.js (integration tests)",
+      "loop1_research": {
+        "pattern": "Exponential backoff + batching + header monitoring",
+        "confidence": 90,
+        "rate_limit_strategy": "Monitor x-ratelimit-* headers, add delays, fallback to secondary models"
+      },
+      "loop1_risk_mitigation": "Rate limiting + exponential backoff + multi-provider fallback + caching",
+      "acceptance_criteria": [
+        "Pipeline executes all stages correctly",
+        "Rate limiting prevents 429 errors",
+        "Cache integration reduces redundant API calls",
+        "Response time <2s (90th percentile)",
+        "Performance metrics logged",
+        "Error handling graceful at each stage"
+      ],
+      "dependencies": ["T5", "T7", "T3"],
+      "parallelGroup": 4
+    },
+    {
+      "taskId": "T9",
+      "title": "Enhance content extraction with intelligent selectors",
+      "phase": "Phase 3: Content Enhancement",
+      "category": "content-scripts",
+      "priority": "medium",
+      "estimated_hours": 6,
+      "taskType": "frontend",
+      "assignedAgent": "coder",
+      "useSkill": null,
+      "customInstructions": "Improve content extraction in src/content/content-script.js:\n\n1. Selector Hierarchy (try in order):\n   - article (semantic HTML5)\n   - main (semantic HTML5)\n   - [role='main'] (ARIA landmark)\n   - .content, #content (common patterns)\n   - body (fallback)\n\n2. Metadata Extraction:\n   - meta tags: description, keywords, author\n   - OpenGraph: og:title, og:description, og:image\n   - Twitter Card: twitter:title, twitter:description\n   - JSON-LD: Schema.org structured data\n\n3. Structured Data Parsing:\n   - Find <script type='application/ld+json'>\n   - Parse JSON\n   - Extract: @type, headline, articleBody, author, datePublished\n\n4. Content Cleaning:\n   - Remove scripts, styles, nav, footer, aside\n   - Limit to 5000 characters\n   - Preserve paragraph structure\n\n5. Unique Namespacing:\n   - Prefix all CSS classes: 'ai-chrome-ext-'\n   - Prefix all IDs: 'ai-chrome-ext-'\n   - Prevent conflicts with other extensions\n\n6. Test Sites:\n   - Google.com (search results)\n   - YouTube.com (video pages)\n   - GitHub.com (repository pages)\n   - Medium.com (articles)\n   - Wikipedia.org (articles)\n\nFiles to modify:\n- src/content/content-script.js (extraction logic)\n- tests/content-extraction.test.js (fixtures for test sites)",
+      "loop1_research": {
+        "risk": "Content script conflicts with other extensions",
+        "mitigation": "Unique namespacing + defensive coding",
+        "confidence": 82
+      },
+      "loop1_risk_mitigation": "Unique namespacing + selector fallbacks + defensive coding",
+      "acceptance_criteria": [
+        "Accurate extraction on 90% of test sites",
+        "Metadata extraction comprehensive",
+        "Structured data parsing functional",
+        "No conflicts with other extensions (manual test)",
+        "Efficient (no page lag on injection)"
+      ],
+      "dependencies": [],
+      "parallelGroup": 2
+    },
+    {
+      "taskId": "T10",
+      "title": "Enhance popup and options with loading states and validation",
+      "phase": "Phase 3: Content Enhancement",
+      "category": "ui",
+      "priority": "medium",
+      "estimated_hours": 7,
+      "taskType": "frontend",
+      "assignedAgent": "coder",
+      "useSkill": null,
+      "customInstructions": "Improve UI/UX for popup and options pages:\n\n1. Loading States (src/popup/popup.js):\n   - Show spinner during AI processing\n   - Progress bar for long operations\n   - Status text: 'Processing...', 'Done', 'Error'\n   - Disable form during processing\n\n2. Error Feedback:\n   - Color-coded messages: red (error), yellow (warning), green (success)\n   - Actionable messages: 'API key invalid. Check settings.'\n   - Toast notifications for non-blocking errors\n   - Error details in console (for debugging)\n\n3. Settings Validation (src/options/options.js):\n   - API key format checking\n   - 'Test Connection' button with visual feedback\n   - Save confirmation message\n   - Reset to defaults option\n\n4. Responsive Design:\n   - Test popup at various sizes (300px, 400px, 600px width)\n   - Use flexbox for layout\n   - Mobile-friendly (if applicable)\n\n5. Accessibility:\n   - ARIA labels for all interactive elements\n   - Keyboard navigation (tab order)\n   - Screen reader friendly\n   - Sufficient color contrast (WCAG AA)\n\n6. Polish:\n   - Consistent spacing (8px, 16px, 24px)\n   - Modern design (CSS variables for theming)\n   - Clear typography (14px body, 16px headings)\n\nFiles to modify:\n- src/popup/popup.html + popup.css + popup.js\n- src/options/options.html + options.css + options.js\n- Manual testing checklist (docs/MANUAL_TESTING.md)",
+      "loop1_research": {
+        "best_practice": "Clear loading states and error feedback improve UX",
+        "confidence": 85
+      },
+      "loop1_risk_mitigation": "User testing + accessibility audit + responsive testing",
+      "acceptance_criteria": [
+        "Loading states visible during processing",
+        "Error messages user-friendly and actionable",
+        "Settings validation prevents invalid input",
+        "Responsive design tested",
+        "Basic accessibility compliance"
+      ],
+      "dependencies": ["T6"],
+      "parallelGroup": 3
+    },
+    {
+      "taskId": "T11",
+      "title": "Context menu integration with processing feedback",
+      "phase": "Phase 3: Content Enhancement",
+      "category": "context-menu",
+      "priority": "low",
+      "estimated_hours": 4,
+      "taskType": "frontend",
+      "assignedAgent": "coder",
+      "useSkill": null,
+      "customInstructions": "Enhance context menu with better UX:\n\n1. Menu Items (src/background/service-worker.js):\n   - 'Process with AI' (context: selection)\n   - 'Copy result' (context: selection, after processing)\n   - 'Clear cache' (context: page)\n\n2. Processing States:\n   - Update menu item text during processing\n   - 'Processing...' → show progress\n   - 'Done ✓' → show completion\n   - 'Error ✗' → show failure\n\n3. Result Display:\n   - Option 1: Chrome notification (simple)\n   - Option 2: Side panel (if available in Manifest V3)\n   - Option 3: Inject result into page (highlighted box)\n\n4. Cache Integration:\n   - Check cache before processing\n   - Show cache status in menu ('Cached' badge)\n\n5. Error Handling:\n   - Graceful error messages in notifications\n   - Option to retry\n   - Link to settings if API key missing\n\nFiles to modify:\n- src/background/service-worker.js (context menu logic)\n- src/content/content-script.js (result injection if needed)\n- tests/context-menu.test.js",
+      "loop1_research": {
+        "feature": "Context menu for quick access",
+        "confidence": 80
+      },
+      "loop1_risk_mitigation": "Progressive enhancement + fallback to notifications",
+      "acceptance_criteria": [
+        "Context menu functional",
+        "Processing state updates visible",
+        "Results displayed appropriately",
+        "Cache integration working",
+        "Error handling graceful"
+      ],
+      "dependencies": ["T8"],
+      "parallelGroup": 5
+    },
+    {
+      "taskId": "T12",
+      "title": "Comprehensive test suite (≥90% coverage)",
+      "phase": "Phase 4: Quality & Polish",
+      "category": "testing",
+      "priority": "critical",
+      "estimated_hours": 12,
+      "taskType": "testing",
+      "assignedAgent": "tester",
+      "useSkill": "functionality-audit",
+      "customInstructions": "Use the functionality-audit skill to achieve ≥90% test coverage with theater detection:\n\n1. Provide the skill with:\n   - All source files in src/\n   - Existing test coverage report\n   - Critical user flows to validate\n\n2. The skill will:\n   - Create sandbox tests to validate real functionality\n   - Identify gaps in test coverage\n   - Write comprehensive unit tests (jest-chrome mocks)\n   - Write integration tests (message flows, AI pipeline)\n   - Create manual testing checklist\n   - Run theater detection (validate real vs mocked behavior)\n\n3. Test Pyramid:\n   - 70% unit tests (all functions in src/lib/, src/background/, src/content/)\n   - 20% integration tests (message passing, AI processing, cache operations)\n   - 10% manual tests (service worker restart, UI interactions)\n\n4. Critical Flows to Test:\n   - User selects text → context menu → AI processing → result display\n   - User opens popup → inputs text → processes → shows result\n   - Service worker restarts mid-operation → no data loss\n   - API key validation → test connection → success/failure feedback\n   - Cache hit/miss scenarios\n   - Multi-provider fallback chain\n   - Rate limiting and exponential backoff\n\n5. Theater Detection:\n   - Validate AI providers actually call APIs (integration test with limited calls)\n   - Validate chrome.storage actually persists data (not just mocked)\n   - Validate cache actually reduces API calls\n   - Validate error handling actually retries with backoff\n\nExpected deliverables from skill:\n- Comprehensive test suite (tests/ directory)\n- Coverage report showing ≥90%\n- Manual testing checklist\n- Theater detection report (0% theater tolerance)",
+      "loop1_research": {
+        "strategy": "jest-chrome mocks + manual testing + integration tests",
+        "confidence": 85,
+        "pyramid": "70% unit, 20% integration, 10% manual"
+      },
+      "loop1_risk_mitigation": "jest-chrome + manual testing + theater detection + functionality-audit skill",
+      "acceptance_criteria": [
+        "≥90% code coverage on core modules",
+        "Integration tests cover all message types",
+        "Manual testing checklist completed",
+        "Theater detection confirms real functionality",
+        "Edge cases and error paths tested"
+      ],
+      "dependencies": ["T4", "T8", "T10"],
+      "parallelGroup": 6
+    },
+    {
+      "taskId": "T13",
+      "title": "Security audit and Chrome Web Store compliance",
+      "phase": "Phase 4: Quality & Polish",
+      "category": "security",
+      "priority": "critical",
+      "estimated_hours": 6,
+      "taskType": "security",
+      "assignedAgent": "reviewer",
+      "useSkill": null,
+      "customInstructions": "Conduct comprehensive security audit and Chrome Web Store compliance review:\n\n1. CSP Configuration (manifest.json):\n   - content_security_policy: \"script-src 'self'; object-src 'self'\"\n   - No eval() or unsafe-inline\n   - No external scripts\n   - Verify in Chrome DevTools\n\n2. XSS Prevention:\n   - Code review: all user input sanitized\n   - Use textContent instead of innerHTML\n   - Use DOMPurify if HTML rendering needed\n   - Validate all message payloads\n\n3. API Key Security Audit:\n   - Scan codebase for hardcoded secrets (regex: /api[_-]?key.*=.*['\"].*['\"]/ )\n   - Verify keys only in chrome.storage\n   - Verify keys never logged (check console.log, error.message)\n   - Verify HTTPS for all API calls\n\n4. Privacy Policy:\n   - Required if collecting personal data\n   - Must disclose: data collected, usage, third-party sharing\n   - Must be accessible (public URL)\n   - Add link in manifest.json and options page\n\n5. Prominent Disclosure:\n   - BEFORE collecting data, show clear notice\n   - Example: 'This extension processes text using AI. Text is sent to [provider].'\n   - User must explicitly consent\n   - Document in options page\n\n6. Chrome Web Store Policy Checklist:\n   - ✓ Single purpose clearly defined\n   - ✓ Privacy policy linked\n   - ✓ Prominent disclosure visible\n   - ✓ HTTPS for all external requests\n   - ✓ No obfuscated code\n   - ✓ No executable code from external sources\n   - ✓ Permissions justified and minimal\n   - ✓ User data encryption (HTTPS in transit, documented storage limitations)\n\n7. Automated Scans:\n   - npm audit (check for dependency vulnerabilities)\n   - ESLint security rules\n   - Manual code review of all src/ files\n\nFiles to create/modify:\n- docs/PRIVACY_POLICY.md (if needed)\n- docs/SECURITY_AUDIT.md (checklist results)\n- manifest.json (CSP, privacy_policy link)\n- src/options/options.html (prominent disclosure)",
+      "loop1_research": {
+        "requirement": "HTTPS transmission + encryption at rest + privacy policy + prominent disclosure",
+        "confidence": 92,
+        "enforcement": "30% extensions removed for policy violations (2025)"
+      },
+      "loop1_risk_mitigation": "Comprehensive security audit + Chrome Web Store policy compliance",
+      "acceptance_criteria": [
+        "CSP properly configured (no eval, no inline scripts)",
+        "No XSS vulnerabilities (code review + testing)",
+        "No hardcoded secrets (automated scan + manual review)",
+        "Privacy policy compliant (if needed)",
+        "Prominent disclosure visible (if collecting data)",
+        "Chrome Web Store policy checklist complete"
+      ],
+      "dependencies": ["T6"],
+      "parallelGroup": 6
+    },
+    {
+      "taskId": "T14",
+      "title": "Performance optimization and memory profiling",
+      "phase": "Phase 4: Quality & Polish",
+      "category": "performance",
+      "priority": "high",
+      "estimated_hours": 7,
+      "taskType": "performance",
+      "assignedAgent": "perf-analyzer",
+      "useSkill": "performance-analysis",
+      "customInstructions": "Use the performance-analysis skill to optimize for performance targets:\n\n1. Performance Targets:\n   - AI processing: <2s (90th percentile)\n   - Extension startup: <500ms\n   - Baseline memory: <50MB\n   - Cache hit rate: >60%\n\n2. Provide the skill with:\n   - All source files in src/\n   - Performance requirements\n   - Current performance metrics (if available)\n\n3. The skill will:\n   - Analyze bottlenecks using Chrome DevTools\n   - Identify memory leaks (heap snapshots)\n   - Recommend optimizations (lazy loading, code splitting)\n   - Implement cleanup patterns (remove event listeners)\n   - Set up performance monitoring\n\n4. Chrome DevTools Profiling:\n   - Performance panel: Record startup, measure timeline\n   - Memory panel: Heap snapshots before/after operations\n   - Network panel: Monitor API call latency\n   - Task Manager: Track memory usage over time\n\n5. Optimization Strategies:\n   - Lazy load AI providers (only when needed)\n   - Debounce rapid requests (100ms window)\n   - Minimize service worker restart impact\n   - Optimize cache lookups (hash-based keys)\n   - Cleanup: remove event listeners, clear intervals, release DOM refs\n\n6. Performance Metrics:\n   - Track AI response time per request\n   - Track cache hit/miss rate\n   - Track memory usage (chrome.system.memory API)\n   - Store metrics in chrome.storage.local\n   - Optional: Export metrics for analysis\n\nExpected deliverables from skill:\n- Performance optimization report\n- Heap snapshot analysis (memory leaks identified)\n- Optimized code with improvements\n- Performance monitoring system\n- Benchmark results showing targets met",
+      "loop1_research": {
+        "issue": "30% users report slowdowns from memory leaks",
+        "solution": "DevTools profiling + cleanup patterns + lazy loading",
+        "confidence": 82
+      },
+      "loop1_risk_mitigation": "DevTools profiling + cleanup patterns + lazy loading + performance-analysis skill",
+      "acceptance_criteria": [
+        "AI processing <2s (90th percentile)",
+        "Extension startup <500ms",
+        "Baseline memory <50MB",
+        "Cache hit rate >60%",
+        "No memory leaks detected",
+        "Performance metrics logged"
+      ],
+      "dependencies": ["T8", "T12"],
+      "parallelGroup": 7
+    },
+    {
+      "taskId": "T15",
+      "title": "Documentation and inline comments",
+      "phase": "Phase 4: Quality & Polish",
+      "category": "documentation",
+      "priority": "medium",
+      "estimated_hours": 5,
+      "taskType": "documentation",
+      "assignedAgent": "coder",
+      "useSkill": null,
+      "customInstructions": "Create comprehensive project documentation:\n\n1. README.md:\n   - Project overview and purpose\n   - Features list\n   - Installation instructions (npm install, load unpacked)\n   - Usage guide (how to use extension)\n   - Configuration (API keys, settings)\n   - Contributing guidelines\n   - License\n\n2. docs/ARCHITECTURE.md:\n   - High-level component diagram (service worker, content scripts, popup, options)\n   - Data flow diagrams (message passing, AI processing pipeline)\n   - Key architectural decisions (why Manifest V3, why multi-provider)\n   - Technology stack justification\n\n3. docs/API.md:\n   - Public interfaces documentation\n   - AIProvider interface (all methods)\n   - Storage API (getSettings, setSettings, cache methods)\n   - Message protocol (message types, payloads)\n\n4. Inline Comments:\n   - JSDoc for all public functions\n   - /** @param {string} text - Input text\n   * @param {Object} options - Processing options\n   * @returns {Promise<string>} Processed result */\n   - Complex algorithms explained\n   - TODO/FIXME tagged appropriately\n\n5. docs/USER_GUIDE.md:\n   - How to install extension\n   - How to configure API keys\n   - How to use (context menu, popup)\n   - Troubleshooting common issues\n   - FAQ\n\n6. docs/MANUAL_TESTING.md:\n   - Manual testing checklist\n   - Test scenarios (service worker restart, cache validation)\n   - Expected results\n\nFiles to create:\n- README.md (update)\n- docs/ARCHITECTURE.md\n- docs/API.md\n- docs/USER_GUIDE.md\n- Inline comments (all src/ files)",
+      "loop1_research": {
+        "best_practice": "Self-documenting code + essential docs",
+        "confidence": 85
+      },
+      "loop1_risk_mitigation": "Comprehensive documentation for maintainability",
+      "acceptance_criteria": [
+        "README complete and accurate",
+        "Architecture documented with diagrams",
+        "API documentation for public interfaces",
+        "Complex logic has inline explanations",
+        "User guide covers common scenarios"
+      ],
+      "dependencies": [],
+      "parallelGroup": 6
+    },
+    {
+      "taskId": "T16",
+      "title": "GitHub Actions CI/CD pipeline",
+      "phase": "Phase 5: CI/CD & Deployment",
+      "category": "cicd",
+      "priority": "medium",
+      "estimated_hours": 6,
+      "taskType": "cicd",
+      "assignedAgent": "cicd-engineer",
+      "useSkill": null,
+      "customInstructions": "Set up GitHub Actions CI/CD automation:\n\n1. CI Workflow (.github/workflows/ci.yml):\n   - Trigger: on push to main, on pull requests\n   - Steps:\n     a) Checkout code\n     b) Setup Node.js (use LTS version)\n     c) Install dependencies (npm ci)\n     d) Run linting (npm run lint)\n     e) Run tests (npm test)\n     f) Check coverage threshold (≥90%)\n     g) Build extension (npm run build)\n     h) Upload build artifacts\n\n2. Deployment Workflow (.github/workflows/deploy.yml) [Optional]:\n   - Trigger: on tag push (v*.*.*)\n   - Steps:\n     a) Checkout code\n     b) Setup Node.js\n     c) Install dependencies\n     d) Run tests (ensure passing)\n     e) Build extension\n     f) Package as .zip\n     g) Upload to Chrome Web Store (using mnao305/chrome-extension-upload action)\n     h) Create GitHub Release with .zip asset\n\n3. Required Secrets (GitHub repository secrets):\n   - CHROME_EXTENSION_ID (from Chrome Web Store developer dashboard)\n   - CHROME_CLIENT_ID (Google OAuth client)\n   - CHROME_CLIENT_SECRET (Google OAuth client)\n   - CHROME_REFRESH_TOKEN (Google OAuth refresh token)\n\n4. Documentation (docs/DEPLOYMENT.md):\n   - How to set up secrets\n   - How to create release (git tag v1.0.0 && git push --tags)\n   - First version MUST be manual (1-3 day review)\n   - Subsequent versions can be automated\n\n5. Build Script (scripts/build.sh or npm script):\n   - Clean dist/ directory\n   - Copy src/ files\n   - Generate manifest.json with version\n   - Create .zip file for Chrome Web Store\n\nFiles to create:\n- .github/workflows/ci.yml\n- .github/workflows/deploy.yml (optional)\n- docs/DEPLOYMENT.md\n- scripts/package.js (create .zip)",
+      "loop1_research": {
+        "tool": "GitHub Actions with chrome-webstore-upload",
+        "confidence": 87,
+        "note": "First version MUST be manual (1-3 day review)"
+      },
+      "loop1_risk_mitigation": "Automated testing + manual first deployment + documentation",
+      "acceptance_criteria": [
+        "Tests run automatically on every push/PR",
+        "Linting enforced in CI (fails on errors)",
+        "Build succeeds and generates artifacts",
+        "Optional: Automated deployment functional",
+        "GitHub Actions logs clear and actionable"
+      ],
+      "dependencies": ["T12"],
+      "parallelGroup": 8
+    }
+  ],
+  "parallelGroups": [
+    {
+      "group": 1,
+      "name": "Foundation Phase",
+      "tasks": ["T1", "T2", "T3", "T4"],
+      "estimatedHours": 20,
+      "canRunInParallel": true,
+      "reason": "No dependencies between tasks, all foundational setup",
+      "agents": ["backend-dev (x3)", "tester (x1)"]
+    },
+    {
+      "group": 2,
+      "name": "AI Integration + Content Extraction",
+      "tasks": ["T5", "T6", "T9"],
+      "estimatedHours": 21,
+      "canRunInParallel": true,
+      "reason": "T5 depends on T1+T3, T6 depends on T2, T9 is independent",
+      "agents": ["backend-dev (x2)", "coder (x1)"]
+    },
+    {
+      "group": 3,
+      "name": "Caching + UI Enhancement",
+      "tasks": ["T7", "T10"],
+      "estimatedHours": 12,
+      "canRunInParallel": true,
+      "reason": "T7 depends on T2+T5, T10 depends on T6",
+      "agents": ["backend-dev (x1)", "coder (x1)"]
+    },
+    {
+      "group": 4,
+      "name": "AI Processing Pipeline",
+      "tasks": ["T8"],
+      "estimatedHours": 8,
+      "canRunInParallel": false,
+      "reason": "Depends on T5+T7+T3 (critical path bottleneck)",
+      "agents": ["backend-dev (x1)"]
+    },
+    {
+      "group": 5,
+      "name": "Context Menu",
+      "tasks": ["T11"],
+      "estimatedHours": 4,
+      "canRunInParallel": false,
+      "reason": "Depends on T8",
+      "agents": ["coder (x1)"]
+    },
+    {
+      "group": 6,
+      "name": "Quality Assurance",
+      "tasks": ["T12", "T13", "T15"],
+      "estimatedHours": 23,
+      "canRunInParallel": true,
+      "reason": "T12 depends on T4+T8+T10, T13 depends on T6, T15 is independent",
+      "agents": ["tester (x1)", "reviewer (x1)", "coder (x1)"]
+    },
+    {
+      "group": 7,
+      "name": "Performance Optimization",
+      "tasks": ["T14"],
+      "estimatedHours": 7,
+      "canRunInParallel": false,
+      "reason": "Depends on T8+T12",
+      "agents": ["perf-analyzer (x1)"]
+    },
+    {
+      "group": 8,
+      "name": "CI/CD Setup",
+      "tasks": ["T16"],
+      "estimatedHours": 6,
+      "canRunInParallel": false,
+      "reason": "Depends on T12",
+      "agents": ["cicd-engineer (x1)"]
+    }
+  ],
+  "mece_validation": {
+    "mutually_exclusive": true,
+    "collectively_exhaustive": true,
+    "explanation": "All 16 tasks from Loop 1 plan are assigned exactly once. No overlaps, no gaps.",
+    "coverage": "100% (16/16 tasks)"
+  },
+  "statistics": {
+    "total_tasks": 16,
+    "skill_based_tasks": 3,
+    "custom_instruction_tasks": 13,
+    "agents_used": 6,
+    "parallel_groups": 8,
+    "max_parallelism": 4,
+    "critical_path_tasks": ["T1", "T5", "T8", "T12", "T14", "T16"],
+    "critical_path_hours": 48
+  },
+  "skill_usage": {
+    "functionality-audit": {
+      "task": "T12",
+      "reason": "Comprehensive testing with theater detection - perfect match for the skill's sandbox testing capabilities"
+    },
+    "performance-analysis": {
+      "task": "T14",
+      "reason": "Performance optimization and bottleneck detection - skill specializes in Chrome DevTools profiling"
+    }
+  },
+  "agent_assignments": {
+    "backend-dev": ["T1", "T2", "T3", "T5", "T6", "T7", "T8"],
+    "coder": ["T9", "T10", "T11", "T15"],
+    "tester": ["T4", "T12"],
+    "reviewer": ["T13"],
+    "perf-analyzer": ["T14"],
+    "cicd-engineer": ["T16"]
+  },
+  "execution_strategy": {
+    "approach": "Wave-based parallel execution",
+    "wave_1": "Group 1 (Foundation) - 4 tasks in parallel",
+    "wave_2": "Group 2 (AI + Content) - 3 tasks in parallel",
+    "wave_3": "Group 3 (Caching + UI) - 2 tasks in parallel",
+    "wave_4": "Group 4 (Pipeline) - 1 task sequential",
+    "wave_5": "Group 5 (Context Menu) - 1 task sequential",
+    "wave_6": "Group 6 (QA) - 3 tasks in parallel",
+    "wave_7": "Group 7 (Performance) - 1 task sequential",
+    "wave_8": "Group 8 (CI/CD) - 1 task sequential",
+    "estimated_total_time": "48-72 hours (accounting for coordination, unknowns, manual testing)"
+  }
+}

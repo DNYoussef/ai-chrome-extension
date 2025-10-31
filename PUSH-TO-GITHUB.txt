@@ -1,0 +1,133 @@
+╔════════════════════════════════════════════════════════════════╗
+║         PUSH READFLOW TO GITHUB - STEP BY STEP                 ║
+╚════════════════════════════════════════════════════════════════╝
+
+⏰ ESTIMATED TIME: 5 MINUTES
+
+════════════════════════════════════════════════════════════════
+
+STEP 1: CREATE GITHUB REPOSITORY (2 minutes)
+════════════════════════════════════════════════════════════════
+
+1. Open this URL in your browser:
+   👉 https://github.com/new
+
+2. Fill in the form:
+   ┌────────────────────────────────────────────────────────────┐
+   │ Repository name: readflow                                  │
+   │                                                            │
+   │ Description:                                               │
+   │ Privacy-first AI reading assistant for neurodivergent      │
+   │ users - Chrome AI Challenge 2025                           │
+   │                                                            │
+   │ Visibility: ⚪ Private  ⦿ PUBLIC  ← SELECT PUBLIC!        │
+   │                                                            │
+   │ Initialize:                                                │
+   │ ☐ Add README  ← LEAVE UNCHECKED (we have files already)  │
+   │ ☐ Add .gitignore                                          │
+   │ ☐ Choose license                                          │
+   └────────────────────────────────────────────────────────────┘
+
+3. Click "Create repository" button
+
+4. GitHub will show a page with setup instructions.
+   ⚠️ IGNORE those instructions - follow steps below instead!
+
+════════════════════════════════════════════════════════════════
+
+STEP 2: COPY YOUR REPOSITORY URL (30 seconds)
+════════════════════════════════════════════════════════════════
+
+After creating the repository, GitHub will show you a URL like:
+   https://github.com/YOUR_USERNAME/readflow.git
+
+📋 COPY THIS URL - you'll need it in Step 3!
+
+Example URLs:
+   https://github.com/john-doe/readflow.git
+   https://github.com/jane-smith/readflow.git
+
+════════════════════════════════════════════════════════════════
+
+STEP 3: PUSH CODE TO GITHUB (2 minutes)
+════════════════════════════════════════════════════════════════
+
+Run these commands (replace YOUR_USERNAME with your actual username):
+
+┌────────────────────────────────────────────────────────────────┐
+│ cd "C:\Users\17175\Desktop\ai-chrome-extension"                │
+│                                                                │
+│ git remote add origin https://github.com/YOUR_USERNAME/readflow.git │
+│                                                                │
+│ git push -u origin main                                        │
+└────────────────────────────────────────────────────────────────┘
+
+⚠️ AUTHENTICATION:
+   GitHub will ask for credentials:
+   - Username: YOUR_GITHUB_USERNAME
+   - Password: USE PERSONAL ACCESS TOKEN (not your password!)
+
+   Don't have a token? Create one:
+   1. Go to: https://github.com/settings/tokens
+   2. Click "Generate new token" → "Classic"
+   3. Name: "ReadFlow Submission"
+   4. Expiration: 7 days
+   5. Scopes: ✅ repo (full control)
+   6. Generate → COPY THE TOKEN
+   7. Use token as password when pushing
+
+════════════════════════════════════════════════════════════════
+
+STEP 4: VERIFY REPOSITORY IS PUBLIC (1 minute)
+════════════════════════════════════════════════════════════════
+
+1. Go to: https://github.com/YOUR_USERNAME/readflow
+
+2. Check upper-right corner shows "Public" badge
+
+3. If it says "Private":
+   - Click "Settings" tab
+   - Scroll to bottom ("Danger Zone")
+   - Click "Change visibility"
+   - Select "Make public"
+   - Type repository name to confirm
+   - Click "I understand, make this repository public"
+
+════════════════════════════════════════════════════════════════
+
+STEP 5: SAVE YOUR REPOSITORY URL FOR DEVPOST
+════════════════════════════════════════════════════════════════
+
+Your GitHub repository URL for Devpost submission:
+
+   https://github.com/YOUR_USERNAME/readflow
+
+📋 COPY THIS URL - you'll paste it into Devpost!
+
+════════════════════════════════════════════════════════════════
+
+✅ VERIFICATION CHECKLIST
+════════════════════════════════════════════════════════════════
+
+☐ Repository created on GitHub
+☐ Repository visibility is PUBLIC (not private!)
+☐ Code pushed successfully (check GitHub shows files)
+☐ README.md displays on repository homepage
+☐ License shows "MIT License" on repository homepage
+☐ Repository URL copied for Devpost submission
+
+════════════════════════════════════════════════════════════════
+
+🎯 AFTER COMPLETING THIS
+════════════════════════════════════════════════════════════════
+
+1. ✅ GitHub repo is public with MIT license
+2. ⏭️ Next: Create demo video (REQUIRED - 3 minutes max)
+3. ⏭️ Final: Submit to Devpost
+
+═══════════════════════════════════════════════════════════════
+
+⏰ TIME REMAINING UNTIL DEADLINE: ~12 hours
+✨ STATUS: ON TRACK
+
+═══════════════════════════════════════════════════════════════

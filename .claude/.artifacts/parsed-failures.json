@@ -1,0 +1,13 @@
+[
+  {
+    "file": "tests/e2e/helpers/extension-helper.js",
+    "line": 13,
+    "column": 14,
+    "testName": "Extension Loading Tests",
+    "errorMessage": "Error: page.goto: Target page, context or browser has been closed - navigating to chrome://extensions/",
+    "runId": "manual",
+    "category": "playwright-chrome-urls",
+    "severity": "critical",
+    "affectedTests": 106
+  }
+]

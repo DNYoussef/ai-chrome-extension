@@ -1,0 +1,112 @@
+{
+  "challenge_name": "Google Chrome Built-in AI Challenge 2024",
+  "total_submissions": "650+ complete submissions",
+  "total_participants": "8600+",
+  "prize_pool": "$65,000 (2024), $70,000 (2025)",
+  "deadline": "October 31, 2024 (11:45 PM PT) for 2025 challenge",
+
+  "winning_patterns": {
+    "accessibility_focus": {
+      "prevalence": "VERY HIGH",
+      "winner_example": {
+        "name": "Mochi",
+        "category": "Best Real-World Application",
+        "description": "Chrome Extension adapting web content for users with reading disabilities, ADHD, and dyslexia",
+        "key_features": "Makes hard-to-read content softer and more digestible",
+        "market_validation": "Addresses 1 in 5 people with dyslexia + growing ADHD diagnoses"
+      },
+      "judge_preference": "HIGH - Accessibility wins consistently in 'Real-World Application' category"
+    },
+    "novel_api_usage": {
+      "prevalence": "HIGH",
+      "importance": "Winners demonstrate sophisticated use of NEW/cutting-edge APIs",
+      "differentiation": "First to use multimodal API would be highly novel (2025 release)"
+    },
+    "privacy_first": {
+      "prevalence": "MEDIUM-HIGH",
+      "importance": "On-device processing = competitive advantage",
+      "note": "PII Shield extension submitted 20 hours before deadline using privacy angle"
+    },
+    "real_world_utility": {
+      "prevalence": "VERY HIGH",
+      "examples": [
+        "WP on-device AI assistant (WordPress plugin)",
+        "YouTube Study Kit (turn videos into study guides)",
+        "Insightify (customer review analysis)",
+        "Canvas Student Insights (education analytics)"
+      ],
+      "judge_preference": "Solutions to actual pain points, not tech demos"
+    }
+  },
+
+  "judge_criteria": {
+    "functionality": {
+      "weight": "HIGH",
+      "description": "Does it actually work? Can judges test it easily?",
+      "failure_mode": "Setup friction kills submissions (>10 min setup = judge gives up)"
+    },
+    "purpose": {
+      "weight": "HIGH",
+      "description": "Does it solve a real problem?",
+      "winning_pattern": "Clear value proposition in 2-min demo"
+    },
+    "technical_execution": {
+      "weight": "MEDIUM-HIGH",
+      "description": "How well does it use the APIs?",
+      "differentiation": "Multiple API integration > single API",
+      "sophistication_markers": [
+        "Novel use of new APIs (multimodal)",
+        "Multiple API orchestration",
+        "Sophisticated prompt engineering",
+        "Graceful error handling"
+      ]
+    },
+    "content_quality": {
+      "weight": "MEDIUM",
+      "description": "Quality of submission materials (README, video, documentation)"
+    },
+    "user_experience": {
+      "weight": "MEDIUM",
+      "description": "Is it polished? Easy to use?"
+    }
+  },
+
+  "accessibility_category_trends": {
+    "market_size": "1 in 5 people have dyslexia, ADHD diagnoses up 30% since 2020",
+    "proven_winners": "Mochi (2024), Video accessibility (Gemini API competition)",
+    "judge_appeal": "VERY HIGH - judges personally relate to accessibility barriers",
+    "differentiation_opportunity": "Visual-to-text for diagrams is UNDERSERVED",
+    "existing_solutions_focus": "Text readability (Helperbird, OpenDyslexic), NOT visual content"
+  },
+
+  "competition_landscape": {
+    "text_accessibility": "SATURATED - Helperbird (1M+ users), many extensions",
+    "visual_accessibility": "UNDERSERVED - No extensions convert diagrams/infographics to structured text",
+    "privacy_angle": "RECENT SUBMISSION - PII Shield submitted 20 hours before deadline",
+    "multimodal_api_usage": "UNEXPLORED - API just released in 2024, almost no submissions using it yet"
+  },
+
+  "recommendations": {
+    "differentiation_strategy": [
+      "Be FIRST to use multimodal API for accessibility (novelty + social impact)",
+      "Target VISUAL content gap (diagrams, flowcharts, infographics)",
+      "Combine technical sophistication (new API) with real-world utility (neurodivergent users)",
+      "Privacy-first positioning (on-device processing)"
+    ],
+    "winning_formula": "Novel API (multimodal) + Accessibility (proven winner) + Real utility (actual pain point)",
+    "risk_factors": [
+      "Multimodal API availability (EPP required)",
+      "Competition from other multimodal submissions (low probability - API is new)",
+      "Setup friction for judges (must be <10 min)",
+      "Visual understanding quality (model may struggle with complex diagrams)"
+    ]
+  },
+
+  "evidence_sources": [
+    "https://developer.chrome.com/blog/ai-challenge-winners",
+    "https://googlechromeai2025.devpost.com/",
+    "https://googlechromeai.devpost.com/",
+    "https://developer.chrome.com/blog/ai-challenge-2025",
+    "https://developer.chrome.com/blog/video-accessibility-gemini-competition"
+  ]
+}
