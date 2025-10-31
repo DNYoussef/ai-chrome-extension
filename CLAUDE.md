@@ -30,13 +30,126 @@ Chrome extension with AI capabilities using **SPARC three-loop system**:
 # Install dependencies
 npm install
 
-# Add MCP servers
+# Add MCP servers (Required)
 claude mcp add claude-flow npx claude-flow@alpha mcp start
 claude mcp add ruv-swarm npx ruv-swarm mcp start
+
+# Add Memory MCP server (Required for semantic search)
+# Location: C:\Users\17175\Desktop\memory-mcp-triple-system
+claude mcp add memory-triple python C:/Users/17175/Desktop/memory-mcp-triple-system/src/mcp/stdio_server.py
 
 # Build extension
 npm run build
 ```
+
+## 💾 Memory System - memory-mcp-triple-system
+
+### Triple-Layer Memory Architecture
+
+**Location**: `C:\Users\17175\Desktop\memory-mcp-triple-system`
+
+The project uses a sophisticated triple-layer memory system with semantic vector search:
+
+1. **Short-term Memory**: 24-hour retention (immediate context)
+2. **Mid-term Memory**: 7-day retention (recent work)
+3. **Long-term Memory**: 30-day retention (persistent knowledge)
+
+### Mode-Aware Context Adaptation
+
+The system automatically detects your working mode and adjusts result counts:
+
+- **Execution Mode** (5 results): Quick, focused answers for implementation
+- **Planning Mode** (15 results): Comprehensive context for architectural decisions
+- **Brainstorming Mode** (25 results): Extensive exploration of possibilities
+
+### Memory MCP Tools
+
+**Available via MCP (memory-triple server):**
+
+#### Store Memory
+```javascript
+mcp__memory_triple__memory_store {
+  text: "Important context or decision",
+  metadata: {
+    key: "feature/authentication",
+    namespace: "chrome-ext",
+    layer: "mid_term"  // short_term | mid_term | long_term
+  }
+}
+```
+
+#### Semantic Vector Search
+```javascript
+mcp__memory_triple__vector_search {
+  query: "How do I implement service worker authentication?",
+  namespace: "chrome-ext",  // Optional: filter by namespace
+  limit: 5  // Optional: defaults to mode-aware (5/15/25)
+}
+```
+
+**Example Queries:**
+- "SPARC methodology for Chrome extensions"
+- "parallel swarm implementation patterns"
+- "service worker message passing"
+- "theater detection testing"
+
+### CLI Usage (Direct Scripts)
+
+```bash
+# Store memory
+cd C:/Users/17175/Desktop/memory-mcp-triple-system
+python scripts/memory-store.py \
+  --key "chrome-ext/feature-name" \
+  --value "Implementation notes..." \
+  --namespace "chrome-ext" \
+  --layer "mid_term"
+
+# Search memory
+python scripts/memory-search.py \
+  --query "service worker patterns" \
+  --namespace "chrome-ext" \
+  --limit 5 \
+  --verbose
+```
+
+### Pre-Indexed Documentation
+
+**319 files indexed** with 1,704 semantic chunks:
+- **104 Skills** (`sparc/skills` namespace)
+- **30 Slash Commands** (`sparc/commands` namespace)
+- **54+ Agent Definitions** (`sparc/agents` namespace)
+
+**Relevance Scores**: 0.50-0.64 (excellent semantic matching)
+**Query Performance**: <200ms after model load
+
+### Memory Best Practices
+
+1. **Use Namespaces**: Organize by feature (`chrome-ext/auth`, `chrome-ext/popup`)
+2. **Layer Selection**:
+   - `short_term`: Temporary notes, current task context
+   - `mid_term`: Feature decisions, architectural choices
+   - `long_term`: Core patterns, reusable solutions
+3. **Semantic Queries**: Use natural language questions
+4. **Mode Awareness**: System auto-detects and adjusts result count
+
+## 📁 File Organization
+
+**NEVER save to root folder. Use these directories:**
+
+- `/src/background/` - Service worker, background logic
+- `/src/content/` - Content scripts for page injection
+- `/src/popup/` - Extension popup UI
+- `/src/options/` - Settings/options page
+- `/src/lib/` - Shared utilities and libraries
+- `/tests/` - All test files
+- `/docs/` - Documentation and guides
+- `/config/` - Configuration files
+- `/scripts/` - Build and utility scripts
+- `/examples/` - Usage examples
+
+**Scaffolding Files (Hidden):**
+- `/.claude/docs/` - Setup documentation (PHASE-*.md, MEMORY-MIGRATION-*.md)
+- `/scripts/memory-*.py` - Memory migration scripts (gitignored)
 
 ## SPARC Commands
 
@@ -54,21 +167,6 @@ npm run sparc:modes
 # Specific mode execution
 npx claude-flow sparc run <mode> "<task>"
 ```
-
-## 📁 File Organization
-
-**NEVER save to root folder. Use these directories:**
-
-- `/src/background/` - Service worker, background logic
-- `/src/content/` - Content scripts for page injection
-- `/src/popup/` - Extension popup UI
-- `/src/options/` - Settings/options page
-- `/src/lib/` - Shared utilities and libraries
-- `/tests/` - All test files
-- `/docs/` - Documentation and guides
-- `/config/` - Configuration files
-- `/scripts/` - Build and utility scripts
-- `/examples/` - Usage examples
 
 ## 🤖 Three-Loop System Integration
 
@@ -111,7 +209,7 @@ npx claude-flow sparc run <mode> "<task>"
   Task("Quality validation", "Ensure 100% test success before deployment", "production-validator")
 ```
 
-## 🎯 Agent Categories (54 Total)
+## 🎯 Agent Categories (54+ Total)
 
 ### Core Development
 `coder`, `reviewer`, `tester`, `planner`, `researcher`
@@ -127,6 +225,146 @@ npx claude-flow sparc run <mode> "<task>"
 
 ### Coordination
 `hierarchical-coordinator`, `mesh-coordinator`, `adaptive-coordinator`, `collective-intelligence-coordinator`
+
+## 📚 Complete Skills Library (104 Skills)
+
+### Core Three-Loop Skills ⭐
+- `research-driven-planning` - Loop 1: Requirements analysis with 5x pre-mortem
+- `parallel-swarm-implementation` - Loop 2: Concurrent multi-agent development
+- `cicd-intelligent-recovery` - Loop 3: Automated testing & failure recovery
+
+### Agent Development
+- `agent-creator` - Create optimized agent prompts with 4-phase SOP methodology
+- `skill-creator-agent` - Create skills tied to specialist agents
+- `micro-skill-creator` - Create atomic, focused skills
+- `skill-builder` - Generate skill templates with YAML frontmatter
+- `skill-forge` - Advanced skill creation with evidence-based patterns
+
+### AgentDB & Memory
+- `agentdb-vector-search` - Semantic vector search for document retrieval
+- `agentdb-memory-patterns` - Persistent memory patterns for stateful agents
+- `agentdb-learning` - Train AI learning plugins with 9 RL algorithms
+- `agentdb-optimization` - Performance optimization (4-32x memory reduction)
+- `agentdb-advanced` - Advanced features (QUIC sync, multi-database)
+- `reasoningbank-agentdb` - Adaptive learning with trajectory tracking
+- `reasoningbank-intelligence` - Pattern recognition & strategy optimization
+
+### Workflow Orchestration
+- `cascade-orchestrator` - Coordinate multi-skill workflows with pipelines
+- `swarm-orchestration` - Complex task decomposition and swarm coordination
+- `swarm-advanced` - Dynamic topology switching and self-organizing behaviors
+- `stream-chain` - Chain agent pipelines with sequential processing
+- `slash-command-encoder` - Create ergonomic slash commands
+- `web-cli-teleport` - Bridge web and CLI environments
+
+### GitHub Integration
+- `github-workflow-automation` - Intelligent CI/CD pipelines with swarm coordination
+- `github-code-review` - Comprehensive PR review with multi-agent swarm
+- `github-multi-repo` - Multi-repository coordination and architecture
+- `github-project-management` - Issue tracking with swarm coordination
+- `github-release-management` - Automated versioning and deployment
+
+### Quality & Testing
+- `functionality-audit` - Validate code works through sandbox testing
+- `theater-detection-audit` - Detect fake/mock implementations
+- `style-audit` - Comprehensive code quality auditing
+- `verification-quality` - Multi-layer quality verification
+- `code-review-assistant` - Comprehensive PR review with specialized reviewers
+- `production-readiness` - Pre-deployment validation checklist
+- `quick-quality-check` - Lightning-fast parallel quality check
+
+### Testing Frameworks
+- `testing-quality` - Comprehensive testing framework
+- `tdd-london-swarm` - Mock-driven TDD with London School
+- `ml-training-debugger` - Debug ML model training issues
+- `debugging` - Systematic debugging with root cause analysis
+
+### Performance & Optimization
+- `performance-analysis` - Bottleneck detection and optimization
+- `performance` - Performance profiling and analysis
+- `prompt-architect` - Optimize prompts with evidence-based techniques
+- `intent-analyzer` - Advanced intent interpretation with cognitive science
+
+### Security & Networking
+- `security` - Security analysis and vulnerability scanning
+- `sandbox-configurator` - Configure sandbox security boundaries
+- `network-security-setup` - Network isolation with trusted domains
+
+### Documentation & Planning
+- `documentation` - Automated documentation generation
+- `interactive-planner` - Gather requirements through structured questions
+- `pptx-generation` - Enterprise-grade PowerPoint deck generation
+
+### Specialized Development
+- `feature-dev-complete` - Complete feature lifecycle (research → deployment)
+- `sop-api-development` - Backend API development orchestration
+- `sop-code-review` - Pull request review orchestration
+- `sop-product-launch` - Product release orchestration
+- `smart-bug-fix` - Intelligent bug fixing with pattern analysis
+- `reverse-engineer-debug` - Reverse engineering and debugging
+- `i18n-automation` - Internationalization automation
+
+### Machine Learning
+- `ml-expert` - ML model development specialist
+- `ml-training-debugger` - Training pipeline debugging
+- `flow-nexus-neural` - Distributed neural network training
+
+### Cloud & Platform
+- `flow-nexus-platform` - Flow Nexus platform management
+- `flow-nexus-swarm` - Cloud-based AI swarm deployment
+- `pair-programming` - AI-assisted pair programming with multiple modes
+
+### Coordination Patterns
+- `hive-mind-advanced` - Queen-led multi-agent coordination
+- `hooks-automation` - Automated coordination with intelligent hooks
+
+### Meta-Tools
+- `skill-gap-analyzer` - Analyze missing skills in workflow
+- `token-budget-advisor` - Manage token budget optimization
+- `prompt-optimization-analyzer` - Analyze and improve prompts
+
+### Specialized Tools
+- `dependencies` - Dependency mapping and analysis
+- `utilities` - General-purpose utilities
+- `specialized-tools` - Domain-specific tool collection
+
+## 🔧 Slash Commands (30 Total)
+
+### SPARC Commands (`/sparc:*`)
+- `/sparc:ask` - Task formulation guide
+- `/sparc:code` - Auto-coder with TDD
+- `/sparc:debug` - Systematic debugging
+- `/sparc:devops` - DevOps automation
+- `/sparc:docs-writer` - Documentation generation
+- `/sparc:integration` - System integration
+- `/sparc:mcp` - MCP integration
+- `/sparc:post-deployment-monitoring-mode` - Post-launch monitoring
+- `/sparc:refinement-optimization-mode` - Code optimization
+- `/sparc:security-review` - Security auditing
+- `/sparc:sparc` - SPARC orchestrator
+- `/sparc:spec-pseudocode` - Specification writing
+- `/sparc:supabase-admin` - Supabase database management
+- `/sparc:tutorial` - SPARC onboarding
+
+### Claude Flow Commands
+- `/claude-flow-help` - Show commands and usage
+- `/claude-flow-memory` - Interact with memory system
+- `/claude-flow-swarm` - Coordinate multi-agent swarms
+
+### Other Categories
+- **Agents** - Agent management commands
+- **Analysis** - Code and performance analysis
+- **Automation** - Workflow automation
+- **Coordination** - Multi-agent coordination
+- **GitHub** - GitHub integration commands
+- **Hive Mind** - Collective intelligence coordination
+- **Hooks** - Hook automation commands
+- **Memory** - Memory management (legacy, use MCP instead)
+- **Monitoring** - System monitoring
+- **Optimization** - Performance optimization
+- **Swarm** - Swarm orchestration
+- **Training** - Neural training commands
+- **Workflows** - Workflow management
 
 ## 🔄 Concurrent Execution Pattern
 
@@ -188,6 +426,16 @@ npx claude-flow@alpha hooks session-restore --session-id "chrome-ext-[id]"
 ```bash
 npx claude-flow@alpha hooks post-edit --file "[file]" --memory-key "chrome-ext/[agent]/[step]"
 npx claude-flow@alpha hooks notify --message "[progress update]"
+
+# Use memory MCP for semantic storage
+mcp__memory_triple__memory_store {
+  text: "Decision: Using Manifest V3 service workers",
+  metadata: {
+    key: "chrome-ext/architecture/service-worker",
+    namespace: "chrome-ext",
+    layer: "long_term"
+  }
+}
 ```
 
 **AFTER Work:**
@@ -217,6 +465,48 @@ npx claude-flow@alpha hooks session-end --export-metrics true
 - Include integration tests
 - **Theater detection** - validate real functionality
 
+### Memory Integration for Chrome Extension
+
+**Store Extension Decisions:**
+```javascript
+// Architecture decisions
+mcp__memory_triple__memory_store {
+  text: "Service worker uses chrome.runtime.sendMessage for content script communication",
+  metadata: {
+    key: "chrome-ext/arch/messaging",
+    namespace: "chrome-ext",
+    layer: "long_term"
+  }
+}
+
+// Feature implementation notes
+mcp__memory_triple__memory_store {
+  text: "AI processing endpoint: https://api.anthropic.com/v1/messages",
+  metadata: {
+    key: "chrome-ext/features/ai-endpoint",
+    namespace: "chrome-ext",
+    layer: "mid_term"
+  }
+}
+```
+
+**Query Extension Knowledge:**
+```javascript
+// Find patterns
+mcp__memory_triple__vector_search {
+  query: "How should service worker handle AI API errors?",
+  namespace: "chrome-ext",
+  limit: 5
+}
+
+// Research SPARC skills
+mcp__memory_triple__vector_search {
+  query: "SPARC three-loop system for Chrome extensions",
+  namespace: "sparc/skills",
+  limit: 10
+}
+```
+
 ## Build and Deployment
 
 ```bash
@@ -245,13 +535,48 @@ npm run package
 - **<3% failure rate** in production
 - **≥90% test coverage** requirement
 - **0% theater** - All features must be genuinely implemented
+- **<200ms memory search** - Semantic queries (after model load)
+
+## 🎓 Learning Resources
+
+### Getting Started
+1. Read `/sparc:tutorial` - Complete SPARC onboarding
+2. Review `docs/SPARC.md` - Three-loop methodology
+3. Check `docs/ARCHITECTURE.md` - Chrome extension architecture
+4. Study `.claude/docs/README.md` - Scaffolding documentation
+
+### Memory System Deep Dive
+- `.claude/docs/PHASE-3-COMPLETE.md` - Documentation ingestion
+- `.claude/docs/PHASE-5-COMPLETE.md` - System testing results
+- `C:\Users\17175\Desktop\memory-mcp-triple-system\README.md` - Full system docs
+
+### Skill Discovery
+
+**Query the skill database:**
+```javascript
+mcp__memory_triple__vector_search {
+  query: "skill for building REST APIs",
+  namespace: "sparc/skills",
+  limit: 5
+}
+```
+
+**Browse skills manually:**
+- `.claude/skills/` - All 104 skills organized by category
+- `.claude/commands/` - All 30 slash commands
 
 ## Support
 
-- Documentation: [docs/](./docs/)
-- SPARC Guide: [docs/SPARC.md](./docs/SPARC.md)
-- GitHub: [ruv-sparc-three-loop-system](https://github.com/DNYoussef/ruv-sparc-three-loop-system)
+- **Documentation**: [docs/](./docs/)
+- **SPARC Guide**: [docs/SPARC.md](./docs/SPARC.md)
+- **GitHub**: [ruv-sparc-three-loop-system](https://github.com/DNYoussef/ruv-sparc-three-loop-system)
+- **Memory System**: `C:\Users\17175\Desktop\memory-mcp-triple-system`
+- **Scaffolding Docs**: `.claude/docs/` (setup/migration documentation)
 
 ---
 
-**Remember**: Research → Implement → Recover. Use the three-loop system for all development!
+**Remember**:
+1. **Research** → **Implement** → **Recover** (Three-loop system)
+2. **Query Memory** before starting (avoid duplicating work)
+3. **Store Decisions** in semantic memory (for future reference)
+4. **Batch Operations** in single messages (maximum parallelization)
