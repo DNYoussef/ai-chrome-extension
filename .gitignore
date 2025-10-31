@@ -99,3 +99,5 @@ scripts/ingest-sparc-docs.py
 
 # Scaffolding documentation
 .claude/docs/PHASE-*.md
+.claude/docs/MEMORY-MIGRATION-*.md
+.claude/docs/README.md

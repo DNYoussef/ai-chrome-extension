@@ -14,6 +14,9 @@ shift
 
 MEMORY_SYSTEM_PATH="C:/Users/17175/Desktop/memory-mcp-triple-system"
 
+# Change to memory system directory for proper relative paths
+cd "$MEMORY_SYSTEM_PATH"
+
 case "$ACTION" in
   "store")
     KEY="$1"
