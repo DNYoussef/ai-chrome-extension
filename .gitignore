@@ -75,7 +75,7 @@ coordination/orchestration/*
 *.sqlite-journal
 *.sqlite-wal
 claude-flow
-.claude
+# .claude  # Commented out to track memory API migration changes
 # Removed Windows wrapper files per user request
 hive-mind-prompt-*.txt
 
@@ -88,3 +88,14 @@ memory-vault/
 .mypy_cache/
 htmlcov/
 .benchmarks/
+
+# Scaffolding scripts (memory migration)
+scripts/memory-compat.sh
+scripts/migrate-memory-api.py
+scripts/migrate-memory-api-v2.py
+scripts/memory-search.py
+scripts/memory-store.py
+scripts/ingest-sparc-docs.py
+
+# Scaffolding documentation
+.claude/docs/PHASE-*.md
